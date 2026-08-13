@@ -336,6 +336,98 @@ a {
   background: color-mix(in oklab, var(--header-bg) 84%, transparent 16%);
 }
 
+.vitae-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--line);
+  background: var(--header-bg);
+  backdrop-filter: blur(14px);
+}
+
+.vitae-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 3.6rem;
+}
+
+.field-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sea-ink-soft);
+}
+
+.field-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.editor-layout {
+  display: grid;
+  gap: 1.5rem;
+  padding-block: 1.75rem 4rem;
+}
+
+@media (min-width: 1080px) {
+  .editor-layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+    align-items: start;
+  }
+
+  .paper-column {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
+.paper {
+  background: #fbfaf4;
+  color: #1b2422;
+  border: 1px solid rgba(23, 58, 64, 0.16);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.8) inset,
+    0 18px 40px rgba(23, 58, 64, 0.1);
+  padding: 2rem 1.7rem 2.2rem;
+}
+
+.paper-serif {
+  font-family: "Times New Roman", Times, serif;
+}
+
+.paper-sans {
+  font-family: Calibri, Helvetica, sans-serif;
+}
+
+.paper h2 {
+  margin: 1.1rem 0 0.45rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #416166;
+  padding-bottom: 0.2rem;
+}
+
+.paper ul {
+  margin: 0.25rem 0 0.4rem;
+  padding-left: 1.1rem;
+}
+
+.paper li {
+  margin: 0.2rem 0;
+  font-size: 0.92rem;
+  line-height: 1.35;
+}
+
+.btn-press:active {
+  transform: scale(0.97);
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
