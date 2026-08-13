@@ -1,0 +1,78 @@
+import { z } from "zod";
+import { yearMonthSchema } from "./dates";
+import { companyRegisterSchema } from "./evidence";
+
+export const profileLinkSchema = z.object({
+	label: z.string().min(1),
+	url: z.string().url(),
+});
+
+export const contactSchema = z.object({
+	fullName: z.string().min(1),
+	headline: z.string().optional(),
+	email: z.string().email(),
+	phone: z.string().optional(),
+	city: z.string().optional(),
+	region: z.string().optional(),
+	country: z.string().optional(),
+	links: z.array(profileLinkSchema).default([]),
+});
+
+export const roleSchema = z.object({
+	id: z.string().min(1),
+	profileId: z.string().min(1),
+	employer: z.string().min(1),
+	title: z.string().min(1),
+	location: z.string().optional(),
+	startDate: yearMonthSchema,
+	endDate: yearMonthSchema.nullable(),
+	register: companyRegisterSchema,
+	sortOrder: z.number().int().nonnegative(),
+});
+
+export const educationSchema = z.object({
+	id: z.string().min(1),
+	profileId: z.string().min(1),
+	institution: z.string().min(1),
+	degree: z.string().optional(),
+	field: z.string().optional(),
+	startDate: yearMonthSchema.optional(),
+	endDate: yearMonthSchema.optional(),
+});
+
+export const certificationSchema = z.object({
+	id: z.string().min(1),
+	profileId: z.string().min(1),
+	name: z.string().min(1),
+	issuer: z.string().optional(),
+	date: yearMonthSchema.optional(),
+	url: z.string().url().optional(),
+});
+
+export const skillGroupSchema = z.enum([
+	"technical",
+	"tools",
+	"methodologies",
+	"languages",
+]);
+
+export const profileSkillSchema = z.object({
+	id: z.string().min(1),
+	profileId: z.string().min(1),
+	name: z.string().min(1),
+	group: skillGroupSchema,
+});
+
+export const profileSchema = contactSchema.extend({
+	id: z.string().min(1),
+	userId: z.string().min(1),
+});
+
+export type ProfileLink = z.infer<typeof profileLinkSchema>;
+export type Contact = z.infer<typeof contactSchema>;
+export type Role = z.infer<typeof roleSchema>;
+export type Education = z.infer<typeof educationSchema>;
+export type Certification = z.infer<typeof certificationSchema>;
+export type SkillGroup = z.infer<typeof skillGroupSchema>;
+export type ProfileSkill = z.infer<typeof profileSkillSchema>;
+export type Profile = z.infer<typeof profileSchema>;
