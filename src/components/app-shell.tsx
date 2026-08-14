@@ -15,7 +15,8 @@ import { authClient } from "#/lib/auth-client";
 import { cn } from "#/lib/utils";
 
 const tabClass = "app-tab";
-const tabActiveClass = "app-tab app-tab-on";
+/* activeProps.className is appended to className, not swapped for it. */
+const tabActiveClass = "app-tab-on";
 
 function initials(name?: string | null, email?: string | null) {
 	const fromName = name
@@ -37,17 +38,23 @@ export function AppShell({ children }: { children: ReactNode }) {
 	return (
 		<div>
 			<header className="app-bar">
-				<div className="app-bar-inner">
+				<div className="app-bar-inner grid grid-cols-[1fr_auto_1fr] items-center gap-5">
 					<Link to="/profile" className="wordmark">
 						<span className="wordmark-mark" aria-hidden />
 						VITAE
 					</Link>
-					<nav className="flex items-end">
+					<nav className="segmented">
+						{/*
+						 * includeSearch defaults to true, so a plain /profile link stops
+						 * matching the moment the URL carries ?section=… — and exact would
+						 * drop the match on any child route. Neither belongs here: these
+						 * tabs mark which section of the app you are in, nothing finer.
+						 */}
 						<Link
 							to="/profile"
 							className={tabClass}
 							activeProps={{ className: tabActiveClass }}
-							activeOptions={{ exact: true }}
+							activeOptions={{ includeSearch: false }}
 						>
 							Profile
 						</Link>
@@ -55,11 +62,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 							to="/applications"
 							className={tabClass}
 							activeProps={{ className: tabActiveClass }}
+							activeOptions={{ includeSearch: false }}
 						>
 							Applications
 						</Link>
 					</nav>
-					<div className="ml-auto flex items-center gap-3 self-center">
+					<div className="flex items-center justify-self-end gap-3">
 						<Button
 							type="button"
 							variant="ghost"

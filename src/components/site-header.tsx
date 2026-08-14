@@ -8,7 +8,7 @@ export function SiteHeader() {
 
 	return (
 		<header className="app-bar">
-			<div className="app-bar-inner page-wrap items-center justify-between px-0">
+			<div className="app-bar-inner page-wrap flex items-center justify-between px-0">
 				<Link to="/" className="wordmark">
 					<span className="wordmark-mark" aria-hidden />
 					VITAE
