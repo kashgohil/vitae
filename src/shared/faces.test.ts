@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { FACE_ORDER, FACE_REGISTRY, resolveDocxFont } from "./faces";
+import { BUNDLED_METRICS, baselineLineHeight, facePair } from "./metrics";
 import { defaultDesign } from "./schema/design";
 import {
 	applyFace,
@@ -84,5 +85,24 @@ describe("face registry", () => {
 			"compact",
 		);
 		expect(compact.typography.sizePt).toBe(10.5);
+	});
+});
+
+describe("preview line box", () => {
+	test("every face lands its baseline where the PDF draws it", () => {
+		for (const face of FACE_ORDER) {
+			const pair = facePair(BUNDLED_METRICS, face);
+			for (const metrics of [pair.regular, pair.bold]) {
+				const size = 10.5;
+				const line = baselineLineHeight(metrics, size);
+				const ascent = metrics.ascent / metrics.unitsPerEm;
+				const descent = Math.abs(metrics.descent) / metrics.unitsPerEm;
+				// How a browser places the baseline in a one-line box.
+				const baseline = (line - (ascent + descent) * size) / 2 + ascent * size;
+				expect(baseline).toBeCloseTo(size, 6);
+				// The baseline sits a full size down, so the box holds the type.
+				expect(line).toBeGreaterThan(size);
+			}
+		}
 	});
 });

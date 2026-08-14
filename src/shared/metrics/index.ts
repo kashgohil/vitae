@@ -67,3 +67,17 @@ export function facePair(metrics: MetricsTable, face: ResumeFace): FacePair {
 export function cssFontStack(face: ResumeFace): string {
 	return faceCssStack(face);
 }
+
+/**
+ * The PDF draws a run's baseline `sizePt` below the block top. A DOM line box
+ * puts its baseline at half-leading + ascent, so this is the line height that
+ * lands it in the same place — the descent cancels out.
+ */
+export function baselineLineHeight(
+	metrics: FaceMetrics,
+	sizePt: number,
+): number {
+	const ascent = metrics.ascent / metrics.unitsPerEm;
+	const descent = Math.abs(metrics.descent) / metrics.unitsPerEm;
+	return sizePt * (2 - ascent + descent);
+}

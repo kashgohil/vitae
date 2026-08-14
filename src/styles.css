@@ -476,13 +476,16 @@ pre code {
   overflow: hidden;
 }
 
+/*
+ * The box is the run's advance — what the warn wash paints — while the line
+ * height set per run puts the glyphs on the PDF's baseline. The two differ, so
+ * nothing here may clip: the sheet crops anything that runs off the page.
+ */
 .paper-run {
   position: absolute;
   margin: 0;
   color: var(--paper-ink);
-  line-height: 1;
   white-space: pre;
-  overflow: hidden;
   font-variant-ligatures: none;
 }
 

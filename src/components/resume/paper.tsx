@@ -2,7 +2,12 @@ import { useEffect, useRef, useState } from "react";
 
 import { cn } from "#/lib/utils";
 import type { ResumeDesign, ResumeDocument } from "#/shared";
-import { BUNDLED_METRICS, cssFontStack } from "#/shared/metrics";
+import {
+	BUNDLED_METRICS,
+	baselineLineHeight,
+	cssFontStack,
+	facePair,
+} from "#/shared/metrics";
 import {
 	type Block,
 	PAGE_GEOMETRY,
@@ -188,6 +193,8 @@ function PaperBlock({
 			/>
 		);
 	}
+	const pair = facePair(BUNDLED_METRICS, block.face);
+	const metrics = block.weight === 600 ? pair.bold : pair.regular;
 	return (
 		<p
 			id={block.sourceId ? `paper-${block.sourceId}` : undefined}
@@ -205,6 +212,7 @@ function PaperBlock({
 				fontFamily: cssFontStack(block.face),
 				fontSize: block.sizePt,
 				fontWeight: block.weight,
+				lineHeight: `${baselineLineHeight(metrics, block.sizePt)}px`,
 			}}
 		>
 			{block.text}
