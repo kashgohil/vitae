@@ -23,7 +23,8 @@ export function FormRow({
 	label: string;
 	size?: "sm" | "md" | "lg" | "full";
 	note?: string;
-	children: (props: { id: string }) => ReactNode;
+	/** Receives the id the margin label points at. */
+	children: (id: string) => ReactNode;
 }) {
 	const id = useId();
 	return (
@@ -33,9 +34,43 @@ export function FormRow({
 				className="frow-field"
 				data-size={size === "full" ? undefined : size}
 			>
-				{children({ id })}
+				{children(id)}
 			</div>
 			{note ? <p className="frow-note">{note}</p> : null}
+		</div>
+	);
+}
+
+/** One question answered by several fields — an address, a date range. */
+export function FormRowSet({
+	label,
+	children,
+}: {
+	label: string;
+	children: ReactNode;
+}) {
+	return (
+		<div className="frow">
+			<span className="frow-label">{label}</span>
+			<div className="frow-inline">{children}</div>
+		</div>
+	);
+}
+
+export function SubField({
+	label,
+	size = "md",
+	children,
+}: {
+	label: string;
+	size?: "sm" | "md" | "lg";
+	children: (id: string) => ReactNode;
+}) {
+	const id = useId();
+	return (
+		<div className="subfield" data-size={size}>
+			<label htmlFor={id}>{label}</label>
+			{children(id)}
 		</div>
 	);
 }
@@ -70,7 +105,11 @@ export function Field({
 }) {
 	return (
 		<UiField data-invalid={error ? true : undefined} className={className}>
-			<FieldLabel>{label}</FieldLabel>
+			{/* Quiet, like the margin labels on a form row -- a label should not
+			    compete with the value someone typed into the field below it. */}
+			<FieldLabel className="text-[12px] font-normal text-[var(--ink-2)]">
+				{label}
+			</FieldLabel>
 			{children}
 			{help ? <FieldDescription>{help}</FieldDescription> : null}
 			{error ? <FieldError>{error}</FieldError> : null}

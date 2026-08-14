@@ -1,8 +1,9 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
-import { FormGroup, FormRow } from "#/components/field";
+import { FormGroup, FormRow, FormRowSet, SubField } from "#/components/field";
 import { Input } from "#/components/ui/input";
+import { Mark } from "#/components/ui/mark";
 import { useAutosave } from "#/hooks/use-autosave";
 import { saveContactFn } from "#/server/functions";
 import type { Profile } from "#/shared";
@@ -88,14 +89,14 @@ export function ContactSection({ profile }: { profile: Profile | null }) {
 					<h1>Contact</h1>
 					<p>Name and email are required before anything else can be saved.</p>
 				</div>
-				<span className="label whitespace-nowrap">
-					{contactReady(draft) ? "Complete" : "Incomplete"}
-				</span>
+				<Mark density={contactReady(draft) ? "done" : "review"}>
+					{contactReady(draft) ? "Complete" : "Name and email needed"}
+				</Mark>
 			</div>
 
 			<FormGroup label="Identity">
 				<FormRow label="Full name" size="lg">
-					{({ id }) => (
+					{(id) => (
 						<Input
 							id={id}
 							value={draft.fullName}
@@ -106,7 +107,7 @@ export function ContactSection({ profile }: { profile: Profile | null }) {
 					)}
 				</FormRow>
 				<FormRow label="Headline" size="lg">
-					{({ id }) => (
+					{(id) => (
 						<Input
 							id={id}
 							value={draft.headline}
@@ -119,71 +120,72 @@ export function ContactSection({ profile }: { profile: Profile | null }) {
 			</FormGroup>
 
 			<FormGroup label="Reaching you">
-				<FormRow label="Email" size="lg">
-					{({ id }) => (
-						<Input
-							id={id}
-							type="email"
-							value={draft.email}
-							onChange={(event) => patch({ email: event.target.value })}
-							onBlur={() => void flush()}
-							autoComplete="email"
-						/>
-					)}
-				</FormRow>
-				<FormRow label="Phone" size="md">
-					{({ id }) => (
-						<Input
-							id={id}
-							type="tel"
-							value={draft.phone}
-							onChange={(event) => patch({ phone: event.target.value })}
-							onBlur={() => void flush()}
-							autoComplete="tel"
-						/>
-					)}
-				</FormRow>
-			</FormGroup>
-
-			<FormGroup label="Location">
-				<FormRow label="City" size="md">
-					{({ id }) => (
-						<Input
-							id={id}
-							value={draft.city}
-							onChange={(event) => patch({ city: event.target.value })}
-							onBlur={() => void flush()}
-							autoComplete="address-level2"
-						/>
-					)}
-				</FormRow>
-				<FormRow label="Region" size="md">
-					{({ id }) => (
-						<Input
-							id={id}
-							value={draft.region}
-							onChange={(event) => patch({ region: event.target.value })}
-							onBlur={() => void flush()}
-							autoComplete="address-level1"
-						/>
-					)}
-				</FormRow>
-				<FormRow label="Country" size="md">
-					{({ id }) => (
-						<Input
-							id={id}
-							value={draft.country}
-							onChange={(event) => patch({ country: event.target.value })}
-							onBlur={() => void flush()}
-							autoComplete="country-name"
-						/>
-					)}
-				</FormRow>
+				<FormRowSet label="Email & phone">
+					<SubField label="Email" size="lg">
+						{(id) => (
+							<Input
+								id={id}
+								type="email"
+								value={draft.email}
+								onChange={(event) => patch({ email: event.target.value })}
+								onBlur={() => void flush()}
+								autoComplete="email"
+							/>
+						)}
+					</SubField>
+					<SubField label="Phone" size="md">
+						{(id) => (
+							<Input
+								id={id}
+								type="tel"
+								value={draft.phone}
+								onChange={(event) => patch({ phone: event.target.value })}
+								onBlur={() => void flush()}
+								autoComplete="tel"
+							/>
+						)}
+					</SubField>
+				</FormRowSet>
+				<FormRowSet label="Location">
+					<SubField label="City" size="md">
+						{(id) => (
+							<Input
+								id={id}
+								value={draft.city}
+								onChange={(event) => patch({ city: event.target.value })}
+								onBlur={() => void flush()}
+								autoComplete="address-level2"
+							/>
+						)}
+					</SubField>
+					<SubField label="Region" size="md">
+						{(id) => (
+							<Input
+								id={id}
+								value={draft.region}
+								onChange={(event) => patch({ region: event.target.value })}
+								onBlur={() => void flush()}
+								autoComplete="address-level1"
+							/>
+						)}
+					</SubField>
+					<SubField label="Country" size="sm">
+						{(id) => (
+							<Input
+								id={id}
+								value={draft.country}
+								onChange={(event) => patch({ country: event.target.value })}
+								onBlur={() => void flush()}
+								autoComplete="country-name"
+							/>
+						)}
+					</SubField>
+				</FormRowSet>
 			</FormGroup>
 
 			<FormGroup label="Links">
 				<FormRow label="LinkedIn">
-					{({ id }) => (
+					{(id) => (
 						<Input
 							id={id}
 							type="url"
@@ -195,7 +197,7 @@ export function ContactSection({ profile }: { profile: Profile | null }) {
 					)}
 				</FormRow>
 				<FormRow label="Website">
-					{({ id }) => (
+					{(id) => (
 						<Input
 							id={id}
 							type="url"

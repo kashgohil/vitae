@@ -58,7 +58,7 @@ export function PaperToolbar({
 }) {
 	return (
 		<>
-			<div className="segmented" role="group" aria-label="Zoom">
+			<fieldset className="segmented" aria-label="Zoom">
 				{ZOOM_OPTIONS.map((option) => (
 					<Button
 						key={String(option.value)}
@@ -71,8 +71,8 @@ export function PaperToolbar({
 						{option.label}
 					</Button>
 				))}
-			</div>
-			<div className="segmented" role="group" aria-label="Paper size">
+			</fieldset>
+			<fieldset className="segmented" aria-label="Paper size">
 				{(["letter", "a4"] as const).map((size) => (
 					<Button
 						key={size}
@@ -85,7 +85,7 @@ export function PaperToolbar({
 						{paperSizeLabel(size)}
 					</Button>
 				))}
-			</div>
+			</fieldset>
 		</>
 	);
 }
@@ -104,9 +104,11 @@ export function FitReport({
 	onJump?: (sourceId: string) => void;
 }) {
 	const maxPages = TEMPLATE_REGISTRY[design.template].maxPages;
+	/* "Fits" is the resting state, not an achievement -- a solid-ink chip on
+	   every render made the quietest fact on the screen the loudest thing on it. */
 	const tone =
 		result.fit.status === "fits"
-			? "ok"
+			? "neutral"
 			: result.fit.status === "tight"
 				? "warn"
 				: "bad";

@@ -319,23 +319,57 @@ pre code {
 
 .form-rows {
   border-top: 1px solid var(--ink);
+  padding-top: 0.5rem;
 }
 
-/* Label in the left margin, value in the field -- and the field is only as
-   wide as what it holds, set by data-size. */
+/*
+ * Label in the left margin, value in the field, and the field only as wide as
+ * what it holds. No rule between rows: one per group is enough, and a rule
+ * under every row turns a form into a spreadsheet.
+ */
 .frow {
   display: grid;
   grid-template-columns: 132px minmax(0, 1fr);
   align-items: center;
   gap: 0 1rem;
-  padding: 0.4rem 0;
-  border-bottom: 1px dotted var(--bevel-lo);
+  padding: 0.3rem 0;
 }
 
+.frow > span,
 .frow > label,
 .frow-label {
   font-size: 12px;
   color: var(--ink-2);
+}
+
+/* Fields that belong to one question share its row -- a city, its region and
+   its country are one answer, not three. */
+.frow-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.6rem;
+}
+
+.subfield {
+  display: grid;
+  gap: 2px;
+}
+
+.subfield > label {
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+.subfield[data-size="sm"] {
+  width: 8rem;
+}
+
+.subfield[data-size="md"] {
+  width: 12rem;
+}
+
+.subfield[data-size="lg"] {
+  width: 20rem;
 }
 
 .frow-field[data-size="sm"] {

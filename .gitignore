@@ -17,3 +17,7 @@ todos.json
 
 # redesign deck + implementation plan (local only, not needed to build)
 docs/design/
+
+# screenshot harness state: a local session cookie and its PNG output
+scripts/.harness/cookies.txt
+scripts/.harness/out/
