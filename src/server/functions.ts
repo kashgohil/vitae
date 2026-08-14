@@ -24,7 +24,14 @@ import {
 	deleteRole,
 	deleteSkill,
 	loadBank,
+	restoreCertification,
+	restoreEducation,
+	restoreEvidence,
+	restoreRole,
+	restoreSkill,
 	saveContact,
+	updateCertification,
+	updateEducation,
 	updateEvidence,
 	updateRole,
 } from "./bank";
@@ -101,11 +108,13 @@ export const saveContactFn = createServerFn({ method: "POST" })
 		return { ok: true as const };
 	});
 
+const draftText = z.string().transform((value) => value.trim());
+
 export const addRoleFn = createServerFn({ method: "POST" })
 	.validator(
 		z.object({
-			employer: z.string().min(1),
-			title: z.string().min(1),
+			employer: draftText,
+			title: draftText,
 			location: optionalText,
 			startDate: yearMonthSchema,
 			endDate: optionalYearMonth,
@@ -113,16 +122,16 @@ export const addRoleFn = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		await addRole({ ...data, endDate: data.endDate ?? null });
-		return { ok: true as const };
+		const id = await addRole({ ...data, endDate: data.endDate ?? null });
+		return { id };
 	});
 
 export const updateRoleFn = createServerFn({ method: "POST" })
 	.validator(
 		z.object({
 			id: z.string().min(1),
-			employer: z.string().min(1),
-			title: z.string().min(1),
+			employer: draftText,
+			title: draftText,
 			location: optionalText,
 			startDate: yearMonthSchema,
 			endDate: optionalYearMonth,
@@ -141,9 +150,16 @@ export const deleteRoleFn = createServerFn({ method: "POST" })
 		return { ok: true as const };
 	});
 
+export const restoreRoleFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await restoreRole(data.id);
+		return { ok: true as const };
+	});
+
 const evidenceInput = z.object({
-	action: z.string().min(1),
-	object: z.string().min(1),
+	action: draftText,
+	object: draftText,
 	method: commaList,
 	constraint: optionalText,
 	metric: optionalText,
@@ -169,7 +185,7 @@ function toResult(data: z.infer<typeof evidenceInput>) {
 export const addEvidenceFn = createServerFn({ method: "POST" })
 	.validator(evidenceInput.extend({ roleId: z.string().min(1) }))
 	.handler(async ({ data }) => {
-		await addEvidence({
+		const id = await addEvidence({
 			roleId: data.roleId,
 			action: data.action,
 			object: data.object,
@@ -180,7 +196,7 @@ export const addEvidenceFn = createServerFn({ method: "POST" })
 			voiceNote: data.voiceNote,
 			confirmed: data.confirmed,
 		});
-		return { ok: true as const };
+		return { id };
 	});
 
 export const updateEvidenceFn = createServerFn({ method: "POST" })
@@ -207,18 +223,32 @@ export const deleteEvidenceFn = createServerFn({ method: "POST" })
 		return { ok: true as const };
 	});
 
-export const addEducationFn = createServerFn({ method: "POST" })
-	.validator(
-		z.object({
-			institution: z.string().min(1),
-			degree: optionalText,
-			field: optionalText,
-			startDate: optionalYearMonth,
-			endDate: optionalYearMonth,
-		}),
-	)
+export const restoreEvidenceFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: z.string().min(1) }))
 	.handler(async ({ data }) => {
-		await addEducation(data);
+		await restoreEvidence(data.id);
+		return { ok: true as const };
+	});
+
+const educationInput = z.object({
+	institution: draftText,
+	degree: optionalText,
+	field: optionalText,
+	startDate: optionalYearMonth,
+	endDate: optionalYearMonth,
+});
+
+export const addEducationFn = createServerFn({ method: "POST" })
+	.validator(educationInput)
+	.handler(async ({ data }) => {
+		const id = await addEducation(data);
+		return { id };
+	});
+
+export const updateEducationFn = createServerFn({ method: "POST" })
+	.validator(educationInput.extend({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await updateEducation(data);
 		return { ok: true as const };
 	});
 
@@ -229,19 +259,33 @@ export const deleteEducationFn = createServerFn({ method: "POST" })
 		return { ok: true as const };
 	});
 
-export const addCertificationFn = createServerFn({ method: "POST" })
-	.validator(
-		z.object({
-			name: z.string().min(1),
-			issuer: optionalText,
-			date: optionalYearMonth,
-			url: z.union([z.string().url(), z.literal("")]).transform((value) => {
-				return value === "" ? undefined : value;
-			}),
-		}),
-	)
+export const restoreEducationFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: z.string().min(1) }))
 	.handler(async ({ data }) => {
-		await addCertification(data);
+		await restoreEducation(data.id);
+		return { ok: true as const };
+	});
+
+const certificationInput = z.object({
+	name: draftText,
+	issuer: optionalText,
+	date: optionalYearMonth,
+	url: z.union([z.string().url(), z.literal("")]).transform((value) => {
+		return value === "" ? undefined : value;
+	}),
+});
+
+export const addCertificationFn = createServerFn({ method: "POST" })
+	.validator(certificationInput)
+	.handler(async ({ data }) => {
+		const id = await addCertification(data);
+		return { id };
+	});
+
+export const updateCertificationFn = createServerFn({ method: "POST" })
+	.validator(certificationInput.extend({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await updateCertification(data);
 		return { ok: true as const };
 	});
 
@@ -249,6 +293,13 @@ export const deleteCertificationFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: z.string().min(1) }))
 	.handler(async ({ data }) => {
 		await deleteCertification(data.id);
+		return { ok: true as const };
+	});
+
+export const restoreCertificationFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await restoreCertification(data.id);
 		return { ok: true as const };
 	});
 
@@ -260,14 +311,21 @@ export const addSkillFn = createServerFn({ method: "POST" })
 		}),
 	)
 	.handler(async ({ data }) => {
-		await addSkill(data);
-		return { ok: true as const };
+		const id = await addSkill(data);
+		return { id };
 	});
 
 export const deleteSkillFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: z.string().min(1) }))
 	.handler(async ({ data }) => {
 		await deleteSkill(data.id);
+		return { ok: true as const };
+	});
+
+export const restoreSkillFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await restoreSkill(data.id);
 		return { ok: true as const };
 	});
 

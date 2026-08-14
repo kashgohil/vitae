@@ -1,4 +1,4 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import type {
 	CompanyRegister,
 	EvidenceResult,
@@ -48,24 +48,34 @@ export async function loadBank(): Promise<Bank | null> {
 
 	const [roleRows, educationRows, certRows, skillRows] = await Promise.all([
 		db.query.roles.findMany({
-			where: eq(roles.profileId, profile.id),
+			where: and(eq(roles.profileId, profile.id), isNull(roles.deletedAt)),
 			orderBy: [desc(roles.startDate), asc(roles.sortOrder)],
 			with: {
 				evidence: {
+					where: isNull(evidence.deletedAt),
 					orderBy: [asc(evidence.createdAt)],
 				},
 			},
 		}),
 		db.query.education.findMany({
-			where: eq(education.profileId, profile.id),
+			where: and(
+				eq(education.profileId, profile.id),
+				isNull(education.deletedAt),
+			),
 			orderBy: [desc(education.endDate)],
 		}),
 		db.query.certifications.findMany({
-			where: eq(certifications.profileId, profile.id),
+			where: and(
+				eq(certifications.profileId, profile.id),
+				isNull(certifications.deletedAt),
+			),
 			orderBy: [desc(certifications.date)],
 		}),
 		db.query.profileSkills.findMany({
-			where: eq(profileSkills.profileId, profile.id),
+			where: and(
+				eq(profileSkills.profileId, profile.id),
+				isNull(profileSkills.deletedAt),
+			),
 			orderBy: [asc(profileSkills.name)],
 		}),
 	]);
@@ -132,13 +142,30 @@ export async function requireProfile() {
 	return profile;
 }
 
-async function requireOwnedRole(roleId: string) {
+async function requireOwnedRole(roleId: string, includeDeleted = false) {
 	const profile = await requireProfile();
 	const role = await db.query.roles.findFirst({
-		where: and(eq(roles.id, roleId), eq(roles.profileId, profile.id)),
+		where: includeDeleted
+			? and(eq(roles.id, roleId), eq(roles.profileId, profile.id))
+			: and(
+					eq(roles.id, roleId),
+					eq(roles.profileId, profile.id),
+					isNull(roles.deletedAt),
+				),
 	});
 	if (!role) throw new Error("Role not found.");
 	return { profile, role };
+}
+
+async function requireOwnedEvidence(id: string, includeDeleted = false) {
+	const row = await db.query.evidence.findFirst({
+		where: includeDeleted
+			? eq(evidence.id, id)
+			: and(eq(evidence.id, id), isNull(evidence.deletedAt)),
+	});
+	if (!row) throw new Error("Fact not found.");
+	await requireOwnedRole(row.roleId, includeDeleted);
+	return row;
 }
 
 export async function saveContact(input: {
@@ -235,7 +262,15 @@ export async function updateRole(input: {
 
 export async function deleteRole(id: string) {
 	const { role } = await requireOwnedRole(id);
-	await db.delete(roles).where(eq(roles.id, role.id));
+	await db
+		.update(roles)
+		.set({ deletedAt: new Date() })
+		.where(eq(roles.id, role.id));
+}
+
+export async function restoreRole(id: string) {
+	const { role } = await requireOwnedRole(id, true);
+	await db.update(roles).set({ deletedAt: null }).where(eq(roles.id, role.id));
 }
 
 export async function addEvidence(input: {
@@ -278,11 +313,7 @@ export async function updateEvidence(input: {
 	voiceNote?: string;
 	confirmed: boolean;
 }) {
-	const row = await db.query.evidence.findFirst({
-		where: eq(evidence.id, input.id),
-	});
-	if (!row) throw new Error("Evidence not found.");
-	await requireOwnedRole(row.roleId);
+	const row = await requireOwnedEvidence(input.id);
 	await db
 		.update(evidence)
 		.set({
@@ -295,16 +326,23 @@ export async function updateEvidence(input: {
 			voiceNote: input.voiceNote,
 			confirmed: input.confirmed,
 		})
-		.where(eq(evidence.id, input.id));
+		.where(eq(evidence.id, row.id));
 }
 
 export async function deleteEvidence(id: string) {
-	const row = await db.query.evidence.findFirst({
-		where: eq(evidence.id, id),
-	});
-	if (!row) throw new Error("Evidence not found.");
-	await requireOwnedRole(row.roleId);
-	await db.delete(evidence).where(eq(evidence.id, id));
+	const row = await requireOwnedEvidence(id);
+	await db
+		.update(evidence)
+		.set({ deletedAt: new Date() })
+		.where(eq(evidence.id, row.id));
+}
+
+export async function restoreEvidence(id: string) {
+	const row = await requireOwnedEvidence(id, true);
+	await db
+		.update(evidence)
+		.set({ deletedAt: null })
+		.where(eq(evidence.id, row.id));
 }
 
 export async function addEducation(input: {
@@ -324,11 +362,61 @@ export async function addEducation(input: {
 	return id;
 }
 
+export async function updateEducation(input: {
+	id: string;
+	institution: string;
+	degree?: string;
+	field?: string;
+	startDate?: string;
+	endDate?: string;
+}) {
+	const profile = await requireProfile();
+	const row = await db.query.education.findFirst({
+		where: and(
+			eq(education.id, input.id),
+			eq(education.profileId, profile.id),
+			isNull(education.deletedAt),
+		),
+	});
+	if (!row) throw new Error("Education not found.");
+	await db
+		.update(education)
+		.set({
+			institution: input.institution,
+			degree: input.degree ?? null,
+			field: input.field ?? null,
+			startDate: input.startDate ?? null,
+			endDate: input.endDate ?? null,
+		})
+		.where(eq(education.id, row.id));
+}
+
 export async function deleteEducation(id: string) {
 	const profile = await requireProfile();
+	const row = await db.query.education.findFirst({
+		where: and(
+			eq(education.id, id),
+			eq(education.profileId, profile.id),
+			isNull(education.deletedAt),
+		),
+	});
+	if (!row) throw new Error("Education not found.");
 	await db
-		.delete(education)
-		.where(and(eq(education.id, id), eq(education.profileId, profile.id)));
+		.update(education)
+		.set({ deletedAt: new Date() })
+		.where(eq(education.id, row.id));
+}
+
+export async function restoreEducation(id: string) {
+	const profile = await requireProfile();
+	const row = await db.query.education.findFirst({
+		where: and(eq(education.id, id), eq(education.profileId, profile.id)),
+	});
+	if (!row) throw new Error("Education not found.");
+	await db
+		.update(education)
+		.set({ deletedAt: null })
+		.where(eq(education.id, row.id));
 }
 
 export async function addCertification(input: {
@@ -347,13 +435,62 @@ export async function addCertification(input: {
 	return id;
 }
 
+export async function updateCertification(input: {
+	id: string;
+	name: string;
+	issuer?: string;
+	date?: string;
+	url?: string;
+}) {
+	const profile = await requireProfile();
+	const row = await db.query.certifications.findFirst({
+		where: and(
+			eq(certifications.id, input.id),
+			eq(certifications.profileId, profile.id),
+			isNull(certifications.deletedAt),
+		),
+	});
+	if (!row) throw new Error("Certification not found.");
+	await db
+		.update(certifications)
+		.set({
+			name: input.name,
+			issuer: input.issuer ?? null,
+			date: input.date ?? null,
+			url: input.url ?? null,
+		})
+		.where(eq(certifications.id, row.id));
+}
+
 export async function deleteCertification(id: string) {
 	const profile = await requireProfile();
+	const row = await db.query.certifications.findFirst({
+		where: and(
+			eq(certifications.id, id),
+			eq(certifications.profileId, profile.id),
+			isNull(certifications.deletedAt),
+		),
+	});
+	if (!row) throw new Error("Certification not found.");
 	await db
-		.delete(certifications)
-		.where(
-			and(eq(certifications.id, id), eq(certifications.profileId, profile.id)),
-		);
+		.update(certifications)
+		.set({ deletedAt: new Date() })
+		.where(eq(certifications.id, row.id));
+}
+
+export async function restoreCertification(id: string) {
+	const profile = await requireProfile();
+	const row = await db.query.certifications.findFirst({
+		where: and(
+			eq(certifications.id, id),
+			eq(certifications.profileId, profile.id),
+		),
+	});
+	if (!row) throw new Error("Certification not found.");
+	await db
+		.update(certifications)
+		.set({ deletedAt: null })
+		.where(eq(certifications.id, row.id));
 }
 
 export async function addSkill(input: { name: string; group: SkillGroup }) {
@@ -361,10 +498,15 @@ export async function addSkill(input: { name: string; group: SkillGroup }) {
 	const existing = await db.query.profileSkills.findMany({
 		where: eq(profileSkills.profileId, profile.id),
 	});
-	if (existing.some((item) => skillsMatch(item.name, input.name))) {
-		return (
-			existing.find((item) => skillsMatch(item.name, input.name))?.id ?? ""
-		);
+	const match = existing.find((item) => skillsMatch(item.name, input.name));
+	if (match) {
+		if (match.deletedAt) {
+			await db
+				.update(profileSkills)
+				.set({ deletedAt: null, group: input.group })
+				.where(eq(profileSkills.id, match.id));
+		}
+		return match.id;
 	}
 	const id = newId();
 	await db.insert(profileSkills).values({
@@ -378,9 +520,31 @@ export async function addSkill(input: { name: string; group: SkillGroup }) {
 
 export async function deleteSkill(id: string) {
 	const profile = await requireProfile();
+	const row = await db.query.profileSkills.findFirst({
+		where: and(
+			eq(profileSkills.id, id),
+			eq(profileSkills.profileId, profile.id),
+			isNull(profileSkills.deletedAt),
+		),
+	});
+	if (!row) throw new Error("Skill not found.");
 	await db
-		.delete(profileSkills)
-		.where(
-			and(eq(profileSkills.id, id), eq(profileSkills.profileId, profile.id)),
-		);
+		.update(profileSkills)
+		.set({ deletedAt: new Date() })
+		.where(eq(profileSkills.id, row.id));
+}
+
+export async function restoreSkill(id: string) {
+	const profile = await requireProfile();
+	const row = await db.query.profileSkills.findFirst({
+		where: and(
+			eq(profileSkills.id, id),
+			eq(profileSkills.profileId, profile.id),
+		),
+	});
+	if (!row) throw new Error("Skill not found.");
+	await db
+		.update(profileSkills)
+		.set({ deletedAt: null })
+		.where(eq(profileSkills.id, row.id));
 }

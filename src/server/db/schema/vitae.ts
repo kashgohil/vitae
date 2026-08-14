@@ -82,6 +82,7 @@ export const roles = pgTable(
 			.defaultNow()
 			.$onUpdate(() => new Date())
 			.notNull(),
+		deletedAt: timestamp("deleted_at"),
 	},
 	(table) => [index("roles_profileId_idx").on(table.profileId)],
 );
@@ -109,6 +110,7 @@ export const evidence = pgTable(
 			.defaultNow()
 			.$onUpdate(() => new Date())
 			.notNull(),
+		deletedAt: timestamp("deleted_at"),
 	},
 	(table) => [
 		index("evidence_roleId_idx").on(table.roleId),
@@ -133,6 +135,7 @@ export const education = pgTable(
 			.defaultNow()
 			.$onUpdate(() => new Date())
 			.notNull(),
+		deletedAt: timestamp("deleted_at"),
 	},
 	(table) => [index("education_profileId_idx").on(table.profileId)],
 );
@@ -153,6 +156,7 @@ export const certifications = pgTable(
 			.defaultNow()
 			.$onUpdate(() => new Date())
 			.notNull(),
+		deletedAt: timestamp("deleted_at"),
 	},
 	(table) => [index("certifications_profileId_idx").on(table.profileId)],
 );
@@ -167,6 +171,7 @@ export const profileSkills = pgTable(
 		name: text("name").notNull(),
 		group: skillGroupEnum("group").$type<SkillGroup>().notNull(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
+		deletedAt: timestamp("deleted_at"),
 	},
 	(table) => [
 		index("profile_skills_profileId_idx").on(table.profileId),
