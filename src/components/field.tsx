@@ -1,6 +1,11 @@
 import type { ReactNode } from "react";
 
-import { controlChrome } from "#/components/ui/control";
+import {
+	FieldDescription,
+	FieldError,
+	FieldLabel,
+	Field as UiField,
+} from "#/components/ui/field";
 import { Input } from "#/components/ui/input";
 import { Textarea } from "#/components/ui/textarea";
 import { cn } from "#/lib/utils";
@@ -19,23 +24,12 @@ export function Field({
 	className?: string;
 }) {
 	return (
-		<div className={cn("block", className)}>
-			<span className="field-label">{label}</span>
+		<UiField data-invalid={error ? true : undefined} className={className}>
+			<FieldLabel>{label}</FieldLabel>
 			{children}
-			{help ? (
-				<p className="mt-1 mb-0 text-[12px] leading-[1.5] text-[var(--ink-3)]">
-					{help}
-				</p>
-			) : null}
-			{error ? (
-				<p
-					className="mt-1 mb-0 text-[12px] leading-[1.5] text-[var(--bad)]"
-					role="alert"
-				>
-					{error}
-				</p>
-			) : null}
-		</div>
+			{help ? <FieldDescription>{help}</FieldDescription> : null}
+			{error ? <FieldError>{error}</FieldError> : null}
+		</UiField>
 	);
 }
 
@@ -120,7 +114,9 @@ export function NativeSelect({
 				name={name}
 				defaultValue={defaultValue}
 				aria-invalid={error ? true : undefined}
-				className={cn(controlChrome, "h-8")}
+				className={cn(
+					"h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30",
+				)}
 			>
 				{children}
 			</select>

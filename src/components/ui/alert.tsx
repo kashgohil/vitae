@@ -1,69 +1,66 @@
-import type * as React from "react";
+import * as React from "react"
+import { cva, type VariantProps } from "class-variance-authority"
 
-import { cn } from "#/lib/utils.ts";
+import { cn } from "#/lib/utils.ts"
 
-type AlertTone = "error" | "warning" | "success";
-
-const toneStyles: Record<
-	AlertTone,
-	{ glyph: string; className: string; glyphClass: string }
-> = {
-	error: {
-		glyph: "✕",
-		className:
-			"border-[color-mix(in_oklab,var(--bad)_34%,transparent)] bg-[var(--bad-wash)]",
-		glyphClass: "text-[var(--bad)]",
-	},
-	warning: {
-		glyph: "○",
-		className:
-			"border-[color-mix(in_oklab,var(--warn)_34%,transparent)] bg-[var(--warn-wash)]",
-		glyphClass: "text-[var(--warn)]",
-	},
-	success: {
-		glyph: "✓",
-		className:
-			"border-[color-mix(in_oklab,var(--ok)_34%,transparent)] bg-[var(--ok-wash)]",
-		glyphClass: "text-[var(--ok)]",
-	},
-};
+const alertVariants = cva(
+  "relative grid w-full grid-cols-[0_1fr] items-start gap-y-0.5 rounded-lg border px-4 py-3 text-sm has-[>svg]:grid-cols-[calc(var(--spacing)*4)_1fr] has-[>svg]:gap-x-3 [&>svg]:size-4 [&>svg]:translate-y-0.5 [&>svg]:text-current",
+  {
+    variants: {
+      variant: {
+        default: "bg-card text-card-foreground",
+        destructive:
+          "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  }
+)
 
 function Alert({
-	tone,
-	title,
-	className,
-	children,
-	...props
-}: React.ComponentProps<"div"> & {
-	tone: AlertTone;
-	title: string;
-}) {
-	const style = toneStyles[tone];
-
-	return (
-		<div
-			data-slot="alert"
-			data-tone={tone}
-			role={tone === "error" ? "alert" : "status"}
-			className={cn(
-				"flex gap-[9px] rounded-[10px] border px-[13px] py-[11px] text-[13px] leading-[1.5]",
-				style.className,
-				className,
-			)}
-			{...props}
-		>
-			<span aria-hidden="true" className={cn("mt-px", style.glyphClass)}>
-				{style.glyph}
-			</span>
-			<div className="min-w-0">
-				<p className="m-0 font-medium text-[var(--ink)]">{title}</p>
-				{children ? (
-					<div className="mt-0.5 text-[var(--ink-2)]">{children}</div>
-				) : null}
-			</div>
-		</div>
-	);
+  className,
+  variant,
+  ...props
+}: React.ComponentProps<"div"> & VariantProps<typeof alertVariants>) {
+  return (
+    <div
+      data-slot="alert"
+      role="alert"
+      className={cn(alertVariants({ variant }), className)}
+      {...props}
+    />
+  )
 }
 
-export { Alert };
-export type { AlertTone };
+function AlertTitle({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-title"
+      className={cn(
+        "col-start-2 line-clamp-1 min-h-4 font-medium tracking-tight",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function AlertDescription({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="alert-description"
+      className={cn(
+        "col-start-2 grid justify-items-start gap-1 text-sm text-muted-foreground [&_p]:leading-relaxed",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+export { Alert, AlertTitle, AlertDescription }

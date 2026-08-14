@@ -1,4 +1,4 @@
-import { useToast } from "#/components/ui/toast";
+import { toast } from "sonner";
 
 export type UndoableDeleteArgs = {
 	onDelete: () => void | Promise<void>;
@@ -7,17 +7,13 @@ export type UndoableDeleteArgs = {
 };
 
 export function useUndoableDelete() {
-	const { toast } = useToast();
-
 	return async function undoableDelete({
 		onDelete,
 		restore,
 		title = "Deleted",
 	}: UndoableDeleteArgs) {
 		await onDelete();
-		toast({
-			tone: "ok",
-			title,
+		toast.success(title, {
 			action: {
 				label: "Undo",
 				onClick: () => {

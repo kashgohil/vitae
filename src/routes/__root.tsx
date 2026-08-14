@@ -5,7 +5,7 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { SiteHeader } from "#/components/site-header";
-import { ToastProvider } from "#/components/ui/toast";
+import { Toaster } from "#/components/ui/sonner";
 import appCss from "../styles.css?url";
 
 interface MyRouterContext {
@@ -43,11 +43,10 @@ function RootDocument({ children }: { children: React.ReactNode }) {
 				<HeadContent />
 			</head>
 			<body>
-				<ToastProvider>
-					<SiteHeader />
-					{children}
-					<Scripts />
-				</ToastProvider>
+				<SiteHeader />
+				{children}
+				<Toaster />
+				<Scripts />
 			</body>
 		</html>
 	);
