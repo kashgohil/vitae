@@ -4,6 +4,8 @@ import { extractText } from "unpdf";
 import { BUNDLED_METRICS } from "#/shared/metrics";
 import { paginate } from "#/shared/paginate";
 import { fixtureDocument } from "#/shared/paginate.test";
+import type { TemplateId } from "#/shared/schema/template";
+import { applyTemplate, TEMPLATE_ORDER } from "#/shared/templates";
 
 import { parsePdf } from "./parse";
 import { renderPdf } from "./pdf";
@@ -57,6 +59,44 @@ describe("renderPdf fidelity", () => {
 			expect(parsed.extracted.skills).toEqual(
 				expect.arrayContaining(["Rust", "Postgres", "Distributed systems"]),
 			);
+		});
+	}
+
+	for (const template of TEMPLATE_ORDER) {
+		test(`${template}: PDF page count and text match paginate`, async () => {
+			const base = fixtureDocument({
+				roles: 3,
+				bullets: 3,
+				bulletWords: 20,
+			});
+			const design = applyTemplate(base.design, template as TemplateId);
+			const doc = { ...base, design };
+			const laidOut = paginate(doc, design, BUNDLED_METRICS);
+			const bytes = await renderPdf(doc);
+			const extracted = await pageTexts(bytes);
+			expect(extracted.length).toBe(laidOut.pages.length);
+			for (let i = 0; i < laidOut.pages.length; i++) {
+				const page = laidOut.pages[i];
+				if (!page) continue;
+				const extractedPage = extracted[i] ?? "";
+				const fromBlocks = pageFromBlocks(page.blocks);
+				if (
+					template === "standard" ||
+					template === "banner" ||
+					template === "executive"
+				) {
+					expect(extractedPage).toBe(fromBlocks);
+					continue;
+				}
+				for (const line of fromBlocks.split("\n")) {
+					expect(extractedPage.replace(/\s+/g, " ")).toContain(
+						line.replace(/\s+/g, " "),
+					);
+				}
+			}
+			const parsed = await parsePdf(bytes);
+			expect(parsed.extracted.name).toBe("Ada Lovelace");
+			expect(parsed.extracted.titles).toContain("Title 1");
 		});
 	}
 
