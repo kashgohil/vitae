@@ -369,14 +369,16 @@ pre code {
 }
 
 .profile-workspace,
-.application-workspace {
+.application-workspace,
+.import-workspace {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr) max-content;
   min-height: calc(100vh - 42px);
 }
 
 .profile-rail,
-.application-rail {
+.application-rail,
+.import-rail {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -385,7 +387,8 @@ pre code {
 }
 
 .profile-editor,
-.application-editor {
+.application-editor,
+.import-editor {
   min-width: 0;
   padding: 24px 24px 40px;
 }
@@ -398,6 +401,10 @@ pre code {
   border-left: 1px solid var(--hairline);
   padding: 16px;
   overflow: auto;
+}
+
+.import-workspace {
+  grid-template-columns: 190px minmax(0, 1fr);
 }
 
 .profile-workspace[data-preview="full"],
@@ -431,7 +438,8 @@ pre code {
 
 @media (max-width: 1099px) {
   .profile-workspace,
-  .application-workspace {
+  .application-workspace,
+  .import-workspace {
     grid-template-columns: 190px minmax(0, 1fr);
   }
 
@@ -461,7 +469,8 @@ pre code {
 
 @media (max-width: 759px) {
   .profile-workspace,
-  .application-workspace {
+  .application-workspace,
+  .import-workspace {
     grid-template-columns: 1fr;
   }
 
@@ -471,7 +480,8 @@ pre code {
   }
 
   .profile-rail,
-  .application-rail {
+  .application-rail,
+  .import-rail {
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: center;
@@ -482,7 +492,8 @@ pre code {
   }
 
   .profile-rail-foot,
-  .application-rail-foot {
+  .application-rail-foot,
+  .import-rail-foot {
     margin-top: 0;
     padding-top: 0;
     padding-left: 8px;
