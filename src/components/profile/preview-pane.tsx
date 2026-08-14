@@ -6,7 +6,6 @@ import { DocxExportNote } from "#/components/resume/docx-export-note";
 import {
 	type PaperZoom,
 	paginateDocument,
-	paperPreviewWidth,
 	ResumePaper,
 } from "#/components/resume/paper";
 import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
@@ -111,91 +110,97 @@ export function PreviewPane({
 		role?.scrollIntoView({ block: "center" });
 	}
 
-	const paneWidth = fill
-		? undefined
-		: paperPreviewWidth(zoom, design.paperSize);
-
 	return (
-		<div
-			className="grid gap-3"
-			style={paneWidth ? { width: paneWidth } : undefined}
-		>
-			<div className="toolbar">
-				{compiled ? (
-					<DesignPopover
-						document={compiled}
-						design={design}
-						result={result ?? paginateDocument(compiled, design)}
-						onChange={(next) => void commit(next)}
-						scope="profile"
-						profileDesign={design}
-						ats={ats}
+		// No explicit width: the column is max-content, so it sizes to the page
+		// plus the scroll gutter without either being hard-coded here.
+		<div className="preview-pane">
+			<div className="preview-head">
+				<div className="toolbar">
+					{compiled ? (
+						<DesignPopover
+							document={compiled}
+							design={design}
+							result={result ?? paginateDocument(compiled, design)}
+							onChange={(next) => void commit(next)}
+							scope="profile"
+							profileDesign={design}
+							ats={ats}
+						/>
+					) : null}
+					<PaperToolbar
+						zoom={zoom}
+						onZoom={setZoom}
+						paperSize={design.paperSize}
+						onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
 					/>
-				) : null}
-				<PaperToolbar
-					zoom={zoom}
-					onZoom={setZoom}
-					paperSize={design.paperSize}
-					onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
-				/>
+				</div>
+				<p className="m-0 text-[11px] text-[var(--ink-2)]">
+					{TEMPLATE_LABEL[design.template]} ·{" "}
+					{FACE_LABEL[design.typography.face]} · {design.typography.sizePt}pt ·{" "}
+					{docxPageBreakLabel(design.typography.face)}
+					{design.template === "sidebar"
+						? " Word uses a borderless table — parsers often scramble the record."
+						: ""}
+				</p>
 			</div>
-			<p className="m-0 text-[11px] text-[var(--ink-2)]">
-				{TEMPLATE_LABEL[design.template]} · {FACE_LABEL[design.typography.face]}{" "}
-				· {design.typography.sizePt}pt ·{" "}
-				{docxPageBreakLabel(design.typography.face)}
-				{design.template === "sidebar"
-					? " Word uses a borderless table — parsers often scramble the record."
-					: ""}
-			</p>
-			{error ? (
-				<Alert variant="destructive">
-					<AlertTitle>Export failed</AlertTitle>
-					<AlertDescription>{error}</AlertDescription>
-				</Alert>
-			) : null}
-			<ResumePaper
-				document={compiled}
-				design={design}
-				zoom={zoom}
-				culprits={result?.fit.culprits}
-				focusedSourceId={focused}
-				fill={fill}
-			/>
-			{/* What the page is, then what is wrong with it, then how to send it. */}
-			<AtsChip report={ats} template={design.template} />
-			{compiled && result ? (
-				<FitReport
+
+			<div className="preview-scroll">
+				<ResumePaper
 					document={compiled}
 					design={design}
-					result={result}
-					onTighten={(leading) =>
-						void commit({
-							...design,
-							typography: { ...design.typography, leading },
-						})
-					}
-					onJump={jump}
+					zoom={zoom}
+					culprits={result?.fit.culprits}
+					focusedSourceId={focused}
+					fill={fill}
 				/>
-			) : null}
-			<DocxExportNote design={design} onChange={(next) => void commit(next)} />
-			{/* Not segmented: these two do not share a depth device, and a floating
-			    button's shadow lands on whatever it shares an edge with. */}
-			<div className="ml-auto flex items-center gap-2">
-				<Button
-					size="sm"
-					disabled={Boolean(busy) || !bank}
-					onClick={() => void runExport("pdf")}
-				>
-					{busy === "pdf" ? "Exporting…" : "Export PDF"}
-				</Button>
-				<Button
-					size="sm"
-					variant="secondary"
-					disabled={Boolean(busy) || !bank}
-					onClick={() => void runExport("docx")}
-				>
-					{busy === "docx" ? "Exporting…" : "DOCX"}
-				</Button>
+			</div>
+
+			{/* What the page is, then what is wrong with it, then how to send it. */}
+			<div className="preview-foot">
+				{error ? (
+					<Alert variant="destructive">
+						<AlertTitle>Export failed</AlertTitle>
+						<AlertDescription>{error}</AlertDescription>
+					</Alert>
+				) : null}
+				<AtsChip report={ats} template={design.template} />
+				{compiled && result ? (
+					<FitReport
+						document={compiled}
+						design={design}
+						result={result}
+						onTighten={(leading) =>
+							void commit({
+								...design,
+								typography: { ...design.typography, leading },
+							})
+						}
+						onJump={jump}
+					/>
+				) : null}
+				<DocxExportNote
+					design={design}
+					onChange={(next) => void commit(next)}
+				/>
+				{/* Not segmented: these two do not share a depth device, and a floating
+				    button's shadow lands on whatever it shares an edge with. */}
+				<div className="ml-auto flex items-center gap-2">
+					<Button
+						size="sm"
+						disabled={Boolean(busy) || !bank}
+						onClick={() => void runExport("pdf")}
+					>
+						{busy === "pdf" ? "Exporting…" : "Export PDF"}
+					</Button>
+					<Button
+						size="sm"
+						variant="secondary"
+						disabled={Boolean(busy) || !bank}
+						onClick={() => void runExport("docx")}
+					>
+						{busy === "docx" ? "Exporting…" : "DOCX"}
+					</Button>
+				</div>
 			</div>
 		</div>
 	);

@@ -19,9 +19,9 @@ import { paperSizeLabel } from "#/shared/paper-size";
 export type PaperZoom = "fit" | 1 | 1.5;
 
 /** Docked Fit width from the workspace layout (type lands around 6px). */
-/* Wide enough that a fitted page is readable rather than a thumbnail, and that
-   the toolbar above it lays out in one row. */
-export const FIT_PREVIEW_WIDTH = 420;
+/* The preview is the product, so a fitted page is meant to be read, not
+   glanced at. Wide enough for that and for the toolbar to lay out in one row. */
+export const FIT_PREVIEW_WIDTH = 520;
 
 export function paperPreviewWidth(
 	zoom: PaperZoom,

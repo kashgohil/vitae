@@ -8,7 +8,6 @@ import { DocxExportNote } from "#/components/resume/docx-export-note";
 import {
 	type PaperZoom,
 	paginateDocument,
-	paperPreviewWidth,
 	ResumePaper,
 } from "#/components/resume/paper";
 import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
@@ -128,71 +127,32 @@ export function PreviewPane({
 		});
 	}
 
-	const paneWidth = fill
-		? undefined
-		: paperPreviewWidth(zoom, design.paperSize);
-
 	return (
-		<div
-			className="grid gap-3"
-			style={paneWidth ? { width: paneWidth } : undefined}
-		>
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<p className="m-0 text-[12px] text-[var(--ink-3)]">Preview</p>
-				{checklist ? (
-					<StatusChip tone={left === 0 ? "ok" : "warn"}>
-						{left === 0
-							? "Clear to export"
-							: `${left} ${left === 1 ? "check" : "checks"} left`}
-					</StatusChip>
-				) : null}
-			</div>
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				{paged ? (
-					<DesignPopover
-						document={paged}
-						design={design}
-						result={result ?? paginateDocument(paged, design)}
-						onChange={(next) => void commit(next)}
-						scope="application"
-						profileDesign={profile}
-						applicationOverrides={applicationOverrides}
-						ats={ats}
+		// Same three parts as the profile preview: fixed head, the page scrolls,
+		// status and export pinned to the foot.
+		<div className="preview-pane">
+			<div className="preview-head">
+				<div className="toolbar">
+					{paged ? (
+						<DesignPopover
+							document={paged}
+							design={design}
+							result={result ?? paginateDocument(paged, design)}
+							onChange={(next) => void commit(next)}
+							scope="application"
+							profileDesign={profile}
+							applicationOverrides={applicationOverrides}
+							ats={ats}
+						/>
+					) : null}
+					<PaperToolbar
+						zoom={zoom}
+						onZoom={setZoom}
+						paperSize={design.paperSize}
+						onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
 					/>
-				) : null}
-				<PaperToolbar
-					zoom={zoom}
-					onZoom={setZoom}
-					paperSize={design.paperSize}
-					onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
-				/>
-			</div>
-			<AtsChip report={ats} template={design.template} />
-			<ResumePaper
-				document={paged}
-				design={design}
-				zoom={zoom}
-				culprits={result?.fit.culprits}
-				focusedSourceId={focused}
-				fill={fill}
-				compiling={compiling}
-			/>
-			{paged && result ? (
-				<FitReport
-					document={paged}
-					design={design}
-					result={result}
-					onTighten={(leading) =>
-						void commit({
-							...design,
-							typography: { ...design.typography, leading },
-						})
-					}
-					onJump={jump}
-				/>
-			) : null}
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<p className="m-0 text-[12px] text-[var(--ink-3)]">
+				</div>
+				<p className="m-0 text-[11px] text-[var(--ink-2)]">
 					{TEMPLATE_LABEL[design.template]} ·{" "}
 					{FACE_LABEL[design.typography.face]} · {design.typography.sizePt}pt ·{" "}
 					{docxPageBreakLabel(design.typography.face)}
@@ -200,7 +160,54 @@ export function PreviewPane({
 						? " Word uses a borderless table — parsers often scramble the record."
 						: ""}
 				</p>
-				<div className="flex flex-wrap gap-2">
+			</div>
+
+			<div className="preview-scroll">
+				<ResumePaper
+					document={paged}
+					design={design}
+					zoom={zoom}
+					culprits={result?.fit.culprits}
+					focusedSourceId={focused}
+					fill={fill}
+					compiling={compiling}
+				/>
+			</div>
+
+			<div className="preview-foot">
+				{error ? (
+					<Alert variant="destructive">
+						<AlertTitle>Export failed</AlertTitle>
+						<AlertDescription>{error}</AlertDescription>
+					</Alert>
+				) : null}
+				{checklist ? (
+					<StatusChip tone={left === 0 ? "ok" : "warn"}>
+						{left === 0
+							? "Clear to export"
+							: `${left} ${left === 1 ? "check" : "checks"} left`}
+					</StatusChip>
+				) : null}
+				<AtsChip report={ats} template={design.template} />
+				{paged && result ? (
+					<FitReport
+						document={paged}
+						design={design}
+						result={result}
+						onTighten={(leading) =>
+							void commit({
+								...design,
+								typography: { ...design.typography, leading },
+							})
+						}
+						onJump={jump}
+					/>
+				) : null}
+				<DocxExportNote
+					design={design}
+					onChange={(next) => void commit(next)}
+				/>
+				<div className="ml-auto flex items-center gap-2">
 					<Button
 						size="sm"
 						disabled={!versionId || !ready || Boolean(busy)}
@@ -214,17 +221,10 @@ export function PreviewPane({
 						disabled={!versionId || !ready || Boolean(busy)}
 						onClick={() => void runExport("docx")}
 					>
-						{busy === "docx" ? "Exporting…" : "Export DOCX"}
+						{busy === "docx" ? "Exporting…" : "DOCX"}
 					</Button>
 				</div>
 			</div>
-			<DocxExportNote design={design} onChange={(next) => void commit(next)} />
-			{error ? (
-				<Alert variant="destructive">
-					<AlertTitle>Export failed</AlertTitle>
-					<AlertDescription>{error}</AlertDescription>
-				</Alert>
-			) : null}
 		</div>
 	);
 }
