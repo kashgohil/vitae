@@ -11,7 +11,6 @@ export const Route = createFileRoute("/api/auth/$")({
 	// server-only imports it pulls in) from the client bundle by static analysis.
 	// Spreading or casting it hides the key, leaking `#/server/auth` into the
 	// browser, where `node:fs` throws and hydration dies.
-	// @ts-expect-error this CLI's router types omit the key.
 	server: {
 		handlers: {
 			GET: handleAuth,
