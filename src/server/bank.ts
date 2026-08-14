@@ -6,6 +6,7 @@ import type {
 	SkillGroup,
 } from "#/shared";
 import type { Bank } from "#/shared/compile";
+import { skillsMatch } from "#/shared/skills";
 
 import { db } from "./db";
 import {
@@ -357,6 +358,14 @@ export async function deleteCertification(id: string) {
 
 export async function addSkill(input: { name: string; group: SkillGroup }) {
 	const profile = await requireProfile();
+	const existing = await db.query.profileSkills.findMany({
+		where: eq(profileSkills.profileId, profile.id),
+	});
+	if (existing.some((item) => skillsMatch(item.name, input.name))) {
+		return (
+			existing.find((item) => skillsMatch(item.name, input.name))?.id ?? ""
+		);
+	}
 	const id = newId();
 	await db.insert(profileSkills).values({
 		id,
