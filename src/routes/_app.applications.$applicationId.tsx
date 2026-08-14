@@ -45,7 +45,7 @@ function ApplicationPage() {
 	const brief = job.brief?.content ?? null;
 	const fit =
 		job.jobProfile && bank
-			? scoreJobFit(compileDocument(bank, "serif"), job.jobProfile)
+			? scoreJobFit(compileDocument(bank, bank.profile.design), job.jobProfile)
 			: null;
 
 	return (

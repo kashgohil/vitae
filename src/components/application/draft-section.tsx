@@ -11,12 +11,7 @@ import {
 	EmptyTitle,
 } from "#/components/ui/empty";
 import { compileDraftFn } from "#/server/functions";
-import type {
-	Audit,
-	ReadyChecklist,
-	ResumeDocument,
-	ResumeTemplate,
-} from "#/shared";
+import type { Audit, ReadyChecklist, ResumeDocument } from "#/shared";
 import type { Bank } from "#/shared/compile";
 
 import { DraftLine } from "./draft-line";
@@ -49,7 +44,7 @@ export function DraftSection({
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const lookup = evidenceById(bank);
-	const template: ResumeTemplate = draft?.document.template ?? "serif";
+	const design = draft?.document.design;
 
 	if (!approved) {
 		return (
@@ -99,7 +94,7 @@ export function DraftSection({
 								setBusy(true);
 								setError(null);
 								await compileDraft({
-									data: { jobId, template, rewrite },
+									data: { jobId, design, rewrite },
 								});
 								await refresh();
 							} catch (cause) {

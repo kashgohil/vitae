@@ -23,13 +23,13 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 	const exportResume = useServerFn(exportResumeFn);
 	const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const document = bank ? compileDocument(bank, "serif") : null;
+	const document = bank ? compileDocument(bank, bank.profile.design) : null;
 
 	async function runExport(format: "pdf" | "docx") {
 		try {
 			setBusy(format);
 			setError(null);
-			const file = await exportResume({ data: { format, template: "serif" } });
+			const file = await exportResume({ data: { format } });
 			downloadBase64(file.filename, file.mime, file.base64);
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : "Export failed.");
@@ -68,7 +68,7 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 					<AlertDescription>{error}</AlertDescription>
 				</Alert>
 			) : null}
-			<ResumePaper document={document} template="serif" />
+			<ResumePaper document={document} />
 		</div>
 	);
 }

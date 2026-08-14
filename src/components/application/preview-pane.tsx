@@ -54,10 +54,7 @@ export function PreviewPane({
 					</StatusChip>
 				) : null}
 			</div>
-			<ResumePaper
-				document={document}
-				template={document?.template ?? "serif"}
-			/>
+			<ResumePaper document={document} />
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="m-0 text-[12px] text-[var(--ink-3)]">
 					Standard · Source Serif · 10.5pt
