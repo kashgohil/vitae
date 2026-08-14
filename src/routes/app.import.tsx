@@ -39,8 +39,8 @@ function ImportPage() {
 				Read an existing resume
 			</h1>
 			<p className="mt-0 mb-6 max-w-xl text-[var(--sea-ink-soft)]">
-				Extracted facts land as unconfirmed proposals. Confirm each one in the
-				bank before it can appear on a page.
+				Accepts a resume PDF/DOCX, pasted text, or a JSON Resume file. Facts
+				land unconfirmed — attest them in the bank before they compile.
 			</p>
 
 			<section className="island-shell mb-6 rounded-2xl p-5">
@@ -76,14 +76,14 @@ function ImportPage() {
 					<AreaField
 						label="Paste text"
 						name="text"
-						placeholder="Or upload a PDF / DOCX below"
+						placeholder="Resume text, LinkedIn export, or JSON Resume"
 					/>
 					<label className="block text-sm">
 						<span className="field-label">File</span>
 						<input
 							name="file"
 							type="file"
-							accept=".pdf,.docx,application/pdf"
+							accept=".pdf,.docx,.json,application/pdf,application/json"
 						/>
 					</label>
 					<FormActions>

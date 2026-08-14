@@ -12,6 +12,7 @@ import {
 	saveContact,
 } from "./bank";
 import { completeJson, openRouterConfigured } from "./openrouter";
+import { requireUser } from "./session";
 
 const MONTHS: Record<string, string> = {
 	jan: "01",
@@ -54,7 +55,7 @@ function section(text: string, heading: string) {
 	if (start < 0) return "";
 	const rest = text.slice(start + heading.length);
 	const next = rest.search(
-		/^(Experience|Work Experience|Education|Certifications|Skills|Summary)\s*$/im,
+		/^(Experience|Work Experience|Education|Certifications|Licenses & certifications|Skills|Summary)\s*$/im,
 	);
 	return (next >= 0 ? rest.slice(0, next) : rest).trim();
 }
@@ -246,7 +247,92 @@ export async function extractResumeText(input: {
 		const result = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
 		return result.value;
 	}
-	throw new Error("Use PDF, DOCX, or pasted text.");
+	if (name.endsWith(".json")) {
+		return new TextDecoder().decode(bytes);
+	}
+	throw new Error("Use PDF, DOCX, JSON Resume, or pasted text.");
+}
+
+function tryJson(text: string): unknown | null {
+	try {
+		return JSON.parse(text);
+	} catch {
+		return null;
+	}
+}
+
+export function parseJsonResume(raw: unknown): ImportProposal {
+	const data = raw as {
+		basics?: {
+			name?: string;
+			label?: string;
+			email?: string;
+			phone?: string;
+			location?: { city?: string; region?: string };
+		};
+		work?: Array<{
+			name?: string;
+			position?: string;
+			startDate?: string;
+			endDate?: string;
+			location?: string;
+			highlights?: string[];
+			summary?: string;
+		}>;
+		education?: Array<{
+			institution?: string;
+			studyType?: string;
+			area?: string;
+			startDate?: string;
+			endDate?: string;
+		}>;
+		certificates?: Array<{
+			name?: string;
+			issuer?: string;
+			date?: string;
+		}>;
+		skills?: Array<{ name?: string; keywords?: string[] }>;
+	};
+	const basics = data.basics ?? {};
+	const skills = (data.skills ?? []).flatMap((item) => [
+		item.name ?? "",
+		...(item.keywords ?? []),
+	]);
+	return coerceProposal({
+		contact: {
+			fullName: basics.name,
+			headline: basics.label,
+			email: basics.email,
+			phone: basics.phone,
+			city: basics.location?.city,
+			region: basics.location?.region,
+		},
+		roles: (data.work ?? []).map((item) => ({
+			employer: item.name ?? "Unknown",
+			title: item.position ?? "Role",
+			startDate: toYearMonth(item.startDate?.slice(0, 7)) ?? "2020-01",
+			endDate: item.endDate ? toYearMonth(item.endDate.slice(0, 7)) : null,
+			location: item.location,
+			bullets: item.highlights?.length
+				? item.highlights
+				: item.summary
+					? [item.summary]
+					: [],
+		})),
+		education: (data.education ?? []).map((item) => ({
+			institution: item.institution ?? "",
+			degree: item.studyType,
+			field: item.area,
+			startDate: toYearMonth(item.startDate?.slice(0, 7)),
+			endDate: toYearMonth(item.endDate?.slice(0, 7)),
+		})),
+		certifications: (data.certificates ?? []).map((item) => ({
+			name: item.name ?? "",
+			issuer: item.issuer,
+			date: toYearMonth(item.date?.slice(0, 7)),
+		})),
+		skills,
+	});
 }
 
 export async function proposeResume(input: {
@@ -254,8 +340,19 @@ export async function proposeResume(input: {
 	filename?: string;
 	base64?: string;
 }) {
+	await requireUser();
 	const text = await extractResumeText(input);
 	if (!text.trim()) throw new Error("No text extracted from that file.");
+	const json = tryJson(text);
+	if (json && typeof json === "object" && json !== null) {
+		const record = json as Record<string, unknown>;
+		if (record.basics || record.work || record.education) {
+			return {
+				proposal: parseJsonResume(json),
+				source: "json-resume" as const,
+			};
+		}
+	}
 	if (!openRouterConfigured()) {
 		return { proposal: proposeFromText(text), source: "heuristic" as const };
 	}
