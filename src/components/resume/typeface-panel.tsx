@@ -140,7 +140,7 @@ export function TypefacePanel({
 										type="button"
 										aria-pressed={selected}
 										className={cn(
-											"grid gap-1 rounded-[7px] border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1.5 text-left",
+											"grid gap-1 border border-[var(--hairline)] bg-[var(--surface)] px-2 py-1.5 text-left",
 											selected &&
 												"border-transparent bg-[var(--brand-wash)] ring-1 ring-[var(--brand)]",
 										)}

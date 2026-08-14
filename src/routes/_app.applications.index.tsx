@@ -88,7 +88,7 @@ function ApplicationsPage() {
 				facts you already attested. Missing skills stay gaps.
 			</p>
 
-			<section className="mb-10 rounded-[10px] border border-[var(--hairline)] bg-[var(--surface)] p-5">
+			<section className="mb-10 border border-[var(--hairline)] bg-[var(--surface)] p-5">
 				<form
 					className="field-grid"
 					onSubmit={async (event) => {
@@ -154,7 +154,7 @@ function ApplicationsPage() {
 									return (
 										<li
 											key={job.id}
-											className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3"
+											className="flex flex-wrap items-center justify-between gap-3 border border-[var(--hairline)] bg-[var(--surface)] px-4 py-3"
 										>
 											<div className="min-w-0">
 												<p className="m-0 font-medium">

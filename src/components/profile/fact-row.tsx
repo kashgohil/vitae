@@ -126,7 +126,7 @@ export function FactRow({ item }: { item: Evidence }) {
 		<article
 			id={`fact-${item.id}`}
 			className={cn(
-				"status-fade rounded-[10px] border p-3",
+				"status-fade border p-3",
 				draft.confirmed
 					? "border-[var(--hairline)]"
 					: "border-[var(--warn)] bg-[var(--warn-wash)]",

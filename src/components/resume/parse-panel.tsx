@@ -3,7 +3,7 @@ import type { ParseHealth } from "#/shared";
 export function ParsePanel({ report }: { report: ParseHealth | null }) {
 	if (!report) {
 		return (
-			<div className="mt-4 rounded-[10px] border border-[var(--hairline)] bg-[var(--surface)] p-4 text-sm text-[var(--ink-2)]">
+			<div className="mt-4 border border-[var(--hairline)] bg-[var(--surface)] p-4 text-sm text-[var(--ink-2)]">
 				Export or run an ATS check to see the structured record a parser would
 				store.
 			</div>
@@ -11,7 +11,7 @@ export function ParsePanel({ report }: { report: ParseHealth | null }) {
 	}
 
 	return (
-		<div className="mt-4 rounded-[10px] border border-[var(--hairline)] bg-[var(--surface)] p-4">
+		<div className="mt-4 border border-[var(--hairline)] bg-[var(--surface)] p-4">
 			<p className="text-[12px] text-[var(--ink-2)]">ATS check</p>
 			<p className="mt-2 mb-3 text-sm">
 				{report.ok

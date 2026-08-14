@@ -15,9 +15,9 @@ import { authClient } from "#/lib/auth-client";
 import { cn } from "#/lib/utils";
 
 const tabClass =
-	"rounded-md px-2.5 py-1 text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)] no-underline";
+	"px-2.5 py-1 text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)] no-underline";
 const tabActiveClass =
-	"rounded-md px-2.5 py-1 text-[13px] font-medium tracking-[-0.006em] bg-[var(--surface-2)] text-[var(--ink)] no-underline";
+	"px-2.5 py-1 text-[13px] font-medium tracking-[-0.006em] bg-[var(--surface-2)] text-[var(--ink)] no-underline";
 
 function initials(name?: string | null, email?: string | null) {
 	const fromName = name
@@ -42,7 +42,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				<div className="flex h-[42px] items-center gap-4 px-4">
 					<Link to="/profile" className="flex items-center gap-2 no-underline">
 						<span
-							className="size-2 rounded-[2px] bg-[var(--brand)]"
+							className="size-2 bg-[var(--brand)]"
 							aria-hidden
 						/>
 						<span className="text-[13px] font-medium tracking-[-0.006em]">
@@ -82,15 +82,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 						</Button>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
-								<Button
-									variant="ghost"
-									size="icon"
-									className="rounded-full"
-									aria-label="Account menu"
-								>
+								<Button variant="ghost" size="icon" aria-label="Account menu">
 									<span
 										className={cn(
-											"flex size-7 items-center justify-center rounded-full",
+											"flex size-7 items-center justify-center",
 											"bg-[var(--surface-2)] text-[11px] font-medium",
 										)}
 									>

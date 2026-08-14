@@ -162,7 +162,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
 
 function Named({ label, status }: { label: string; status?: SkillFitStatus }) {
 	return (
-		<div className="flex items-center justify-between gap-3 rounded-[7px] border border-[var(--hairline)] px-3 py-2">
+		<div className="flex items-center justify-between gap-3 border border-[var(--hairline)] px-3 py-2">
 			<p className="m-0 text-[14px]">{label}</p>
 			{status ? <FitChip status={status} /> : null}
 		</div>

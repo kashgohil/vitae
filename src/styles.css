@@ -726,3 +726,51 @@ pre code {
     outline-offset: 2px;
   }
 }
+
+/*
+ * The three surfaces, in one place. Everything in the product is one of these:
+ * a machine part (raised), something genuinely above the page (floating), or
+ * plain paper (flat). Nothing else has depth, and no bevel ever inverts.
+ *
+ * These live in the components layer so a utility class passed at the call site
+ * still wins -- e.g. a floating surface that needs a chrome fill.
+ */
+@layer components {
+  .raised {
+    background: var(--chrome);
+    border: 1px solid var(--ink);
+    box-shadow: var(--bevel);
+  }
+
+  .floating {
+    background: var(--paper);
+    border: 1px solid var(--ink);
+    box-shadow: var(--lift);
+  }
+
+  .flat {
+    background: var(--paper);
+    border: 1px solid var(--ink);
+  }
+
+  /*
+   * Press is the depth going away: the control travels toward the page and its
+   * shadow shortens to meet it. Applied to the element, so a control that is
+   * merely disabled never appears held down.
+   */
+  .press {
+    transition:
+      box-shadow 60ms ease-out,
+      translate 60ms ease-out;
+  }
+
+  .press:active:not(:disabled, [aria-disabled="true"]) {
+    translate: 1px 1px;
+    box-shadow: none;
+  }
+
+  .floating.press:active:not(:disabled, [aria-disabled="true"]) {
+    translate: 2px 2px;
+    box-shadow: 1px 1px 0 var(--ink);
+  }
+}

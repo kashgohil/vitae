@@ -33,7 +33,7 @@ export function StatusChip({
 	return (
 		<span
 			className={cn(
-				"status-fade inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] leading-[1.5]",
+				"status-fade inline-flex items-center gap-1 px-2 py-0.5 text-[12px] leading-[1.5]",
 				toneClass[tone],
 				className,
 			)}

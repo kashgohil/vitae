@@ -14,7 +14,7 @@ import {
 } from "./helpers";
 
 const itemClass =
-	"flex h-8 w-full items-center justify-between gap-2 rounded-[7px] px-2.5 text-left text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)] no-underline";
+	"flex h-8 w-full items-center justify-between gap-2 px-2.5 text-left text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)] no-underline";
 const itemActiveClass = "bg-[var(--surface-2)] text-[var(--ink)]";
 
 type DraftLike = {
@@ -92,7 +92,7 @@ export function SectionRail({
 				gaps.map((gap) => (
 					<div
 						key={gap.skill}
-						className="flex h-8 items-center justify-between gap-2 rounded-[7px] px-2.5 text-[13px] tracking-[-0.006em] text-[var(--ink-2)]"
+						className="flex h-8 items-center justify-between gap-2 px-2.5 text-[13px] tracking-[-0.006em] text-[var(--ink-2)]"
 					>
 						<span className="min-w-0 truncate">{gap.skill}</span>
 						<span

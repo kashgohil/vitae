@@ -18,7 +18,7 @@ export function DocxExportNote({
 	const fallback = docxFallbackFace(design.typography.face);
 	const flattened = Boolean(design.typography.docxFallback);
 	return (
-		<div className="grid gap-2 rounded-[7px] border border-[var(--hairline)] bg-[var(--surface)] p-2">
+		<div className="grid gap-2 border border-[var(--hairline)] bg-[var(--surface)] p-2">
 			<p className="m-0 text-[12px] text-[var(--ink-2)]">
 				{docxConsequence(design.typography)}
 			</p>

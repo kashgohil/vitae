@@ -60,7 +60,7 @@ function ImportPage() {
 				review each extracted fact before it lands in your profile.
 			</p>
 
-			<section className="rounded-[10px] border border-[var(--hairline)] bg-[var(--surface)] p-5">
+			<section className="border border-[var(--hairline)] bg-[var(--surface)] p-5">
 				<form
 					className="field-grid"
 					onSubmit={async (event) => {

@@ -12,7 +12,7 @@ export function AuditPanel({
 
 	return (
 		<div className="grid gap-4 text-[14px]">
-			<div className="rounded-[10px] border border-[var(--hairline)] p-4">
+			<div className="border border-[var(--hairline)] p-4">
 				<p className="mb-3 text-[16px] leading-[1.4] font-semibold tracking-[-0.014em]">
 					Before you export
 				</p>
@@ -53,7 +53,7 @@ export function AuditPanel({
 					/>
 				</ul>
 			</div>
-			<div className="rounded-[10px] border border-[var(--hairline)] p-4">
+			<div className="border border-[var(--hairline)] p-4">
 				<p className="mb-2 text-[12px] text-[var(--ink-2)]">ATS check</p>
 				<p className="m-0">
 					{audit.parse.ok ? "Clean extract" : audit.parse.issues.join(" ")}
@@ -64,7 +64,7 @@ export function AuditPanel({
 						.join(" · ")}
 				</p>
 			</div>
-			<div className="rounded-[10px] border border-[var(--hairline)] p-4">
+			<div className="border border-[var(--hairline)] p-4">
 				<p className="mb-2 text-[12px] text-[var(--ink-2)]">Requirements</p>
 				<ul className="m-0 grid gap-1 p-0">
 					{audit.fit.requiredSkills.map((item) => (
@@ -89,7 +89,7 @@ export function AuditPanel({
 				</ul>
 			</div>
 			{audit.slop.fingerprints.length > 0 ? (
-				<div className="rounded-[10px] border border-[var(--hairline)] p-4">
+				<div className="border border-[var(--hairline)] p-4">
 					<p className="mb-2 text-[12px] text-[var(--ink-2)]">Language flags</p>
 					<ul className="m-0 grid gap-1 p-0">
 						{audit.slop.fingerprints.map((item) => (

@@ -116,7 +116,7 @@ function EducationCard({ item }: { item: Education }) {
 	return (
 		<article
 			id={`education-${item.id}`}
-			className="field-grid rounded-[10px] border border-[var(--hairline)] p-4"
+			className="field-grid border border-[var(--hairline)] p-4"
 		>
 			<Field label="Institution">
 				<Input
@@ -289,7 +289,7 @@ function CertificationCard({ item }: { item: Certification }) {
 	return (
 		<article
 			id={`cert-${item.id}`}
-			className="field-grid rounded-[10px] border border-[var(--hairline)] p-4"
+			className="field-grid border border-[var(--hairline)] p-4"
 		>
 			<Field label="Name">
 				<Input
@@ -415,7 +415,7 @@ function SkillChip({ item }: { item: ProfileSkill }) {
 	const refresh = useRefresh();
 
 	return (
-		<li className="flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 text-[13px]">
+		<li className="flex items-center gap-2 border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 text-[13px]">
 			<span>{item.name}</span>
 			<span className="text-[12px] text-[var(--ink-3)]">{item.group}</span>
 			<Button

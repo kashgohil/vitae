@@ -139,7 +139,7 @@ export function DesignPopover({
 											key={id}
 											type="button"
 											className={cn(
-												"grid justify-items-center gap-1 rounded-[7px] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 text-[11px] text-[var(--ink-2)]",
+												"grid justify-items-center gap-1 border border-[var(--hairline)] bg-[var(--surface)] p-1.5 text-[11px] text-[var(--ink-2)]",
 												selected &&
 													"border-transparent bg-[var(--brand-wash)] text-[var(--ink)] ring-1 ring-[var(--brand)]",
 											)}
@@ -183,7 +183,7 @@ export function DesignPopover({
 								{visible.map((id, index) => (
 									<li
 										key={id}
-										className="flex items-center gap-1 rounded-[7px] bg-[var(--surface-2)] px-1 py-0.5"
+										className="flex items-center gap-1 bg-[var(--surface-2)] px-1 py-0.5"
 										draggable
 										onDragStart={(event) => {
 											event.dataTransfer.setData("text/plain", id);
@@ -312,7 +312,7 @@ function ExtractedRecord({ report }: { report: ParseHealth }) {
 		["Skills", report.extracted.skills.join(", ") || "—"],
 	];
 	return (
-		<dl className="grid gap-1.5 rounded-[7px] border border-[var(--hairline)] bg-[var(--surface)] p-2">
+		<dl className="grid gap-1.5 border border-[var(--hairline)] bg-[var(--surface)] p-2">
 			{rows.map(([label, value]) => (
 				<div key={label} className="grid gap-0.5">
 					<dt className="text-[12px] text-[var(--ink-2)]">{label}</dt>

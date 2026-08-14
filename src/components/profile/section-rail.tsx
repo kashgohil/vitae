@@ -9,7 +9,7 @@ import type { Bank } from "#/shared/compile";
 import { contactComplete, type ProfileSection, reviewCount } from "./helpers";
 
 const itemClass =
-	"flex h-8 w-full items-center justify-between gap-2 rounded-[7px] px-2.5 text-left text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)] no-underline";
+	"flex h-8 w-full items-center justify-between gap-2 px-2.5 text-left text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)] no-underline";
 const itemActiveClass = "bg-[var(--surface-2)] text-[var(--ink)]";
 
 export function SectionRail({

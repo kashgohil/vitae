@@ -87,7 +87,7 @@ export function DraftLine({
 		<article
 			id={`line-${bullet.id}`}
 			className={cn(
-				"grid gap-3 rounded-[10px] border p-3",
+				"grid gap-3 border p-3",
 				rejected
 					? "border-[var(--bad)] bg-[var(--bad-wash)]"
 					: missingTalkingPoint

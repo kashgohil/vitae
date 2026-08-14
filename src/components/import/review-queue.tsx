@@ -177,7 +177,7 @@ export function ImportReviewQueue({
 							key={entry.section}
 							type="button"
 							className={cn(
-								"flex h-8 w-full items-center justify-between rounded-[7px] px-2.5 text-left text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)]",
+								"flex h-8 w-full items-center justify-between px-2.5 text-left text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)]",
 								activeSection === entry.section &&
 									"bg-[var(--surface-2)] text-[var(--ink)]",
 							)}
@@ -299,7 +299,7 @@ export function ImportReviewQueue({
 
 function Kbd({ children }: { children: string }) {
 	return (
-		<kbd className="rounded-[4px] border border-[var(--hairline)] bg-[var(--surface-2)] px-1.5 py-0.5 font-sans text-[11px] font-medium tracking-[-0.006em]">
+		<kbd className="border border-[var(--hairline)] bg-[var(--surface-2)] px-1.5 py-0.5 font-sans text-[11px] font-medium tracking-[-0.006em]">
 			{children}
 		</kbd>
 	);

@@ -80,7 +80,7 @@ export function RolePanel({ role }: { role: BankRole }) {
 	return (
 		<article
 			id={`role-${role.id}`}
-			className="rounded-[10px] border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-none"
+			className="border border-[var(--hairline)] bg-[var(--surface)] p-4 shadow-none"
 		>
 			<div className="field-grid">
 				<div className="grid gap-3 sm:grid-cols-2">

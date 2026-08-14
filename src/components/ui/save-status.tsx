@@ -39,7 +39,7 @@ export function SaveStatus({
 		>
 			{state === "idle" ? null : (
 				<>
-					<span className={cn("size-[5px] shrink-0 rounded-full", dot)} />
+					<span className={cn("size-[5px] shrink-0", dot)} />
 					{state === "error" && onRetry ? (
 						<button
 							type="button"
