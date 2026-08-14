@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
 	companyRegisterSchema,
 	evidenceResultSchema,
+	importProposalSchema,
 	profileLinkSchema,
 	resumeTemplateSchema,
 	skillGroupSchema,
@@ -30,6 +31,7 @@ import {
 import { renderDocx } from "./export/docx";
 import { parsePdf } from "./export/parse";
 import { renderPdf } from "./export/pdf";
+import { applyImport, proposeResume } from "./import-resume";
 import {
 	approveBrief,
 	createAnalyzedJob,
@@ -41,6 +43,7 @@ import {
 } from "./jobs";
 import { getSession } from "./session";
 import {
+	acknowledgeGaps,
 	compileVersion,
 	latestVersion,
 	markVersionReady,
@@ -425,4 +428,28 @@ export const exportDraftFn = createServerFn({ method: "POST" })
 					: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 			base64: Buffer.from(copy).toString("base64"),
 		};
+	});
+
+export const acknowledgeGapsFn = createServerFn({ method: "POST" })
+	.validator(z.object({ versionId: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		return acknowledgeGaps(data.versionId);
+	});
+
+export const proposeImportFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			text: optionalText,
+			filename: optionalText,
+			base64: optionalText,
+		}),
+	)
+	.handler(async ({ data }) => {
+		return proposeResume(data);
+	});
+
+export const applyImportFn = createServerFn({ method: "POST" })
+	.validator(z.object({ proposal: importProposalSchema }))
+	.handler(async ({ data }) => {
+		return applyImport(data.proposal);
 	});
