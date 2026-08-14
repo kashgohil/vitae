@@ -1,3 +1,4 @@
+import { StatusRow } from "#/components/application/status-chip";
 import type { Audit, ReadyChecklist } from "#/shared";
 
 export function AuditPanel({
@@ -7,61 +8,99 @@ export function AuditPanel({
 	audit: Audit;
 	checklist: ReadyChecklist;
 }) {
+	const gapsOk = checklist.requiredGaps.length === 0 || checklist.gapsReviewed;
+
 	return (
-		<div className="grid gap-3 text-sm">
-			<div className="rounded-lg border border-[var(--hairline)] p-3">
-				<p className="field-label mb-2">Ready checklist</p>
-				<ul className="m-0 grid gap-1 p-0">
-					<Check
+		<div className="grid gap-4 text-[14px]">
+			<div className="rounded-[10px] border border-[var(--hairline)] p-4">
+				<p className="mb-3 text-[16px] leading-[1.4] font-semibold tracking-[-0.014em]">
+					Before you export
+				</p>
+				<ul className="m-0 grid gap-2 p-0">
+					<StatusRow
 						ok={checklist.parseOk}
-						label="Parser extracted name, dates, titles, skills"
+						label="ATS extracted your name, dates, titles and skills"
 					/>
-					<Check
+					<StatusRow
 						ok={checklist.slopClear}
-						label="No blocking language flags (verbs, JD mirror)"
+						label="No blocking language flags"
 					/>
-					<Check
-						ok={checklist.requiredGaps.length === 0 || checklist.gapsReviewed}
+					<StatusRow
+						ok={gapsOk}
 						label={
 							checklist.requiredGaps.length === 0
 								? "No required skill gaps"
-								: `Required gaps reviewed (${checklist.requiredGaps.join(", ")})`
+								: "Required gaps reviewed"
+						}
+						detail={
+							checklist.requiredGaps.length > 0
+								? checklist.requiredGaps.join(", ")
+								: undefined
 						}
 					/>
-					<Check
+					<StatusRow
 						ok={checklist.talkingPointsComplete}
 						label="Talking points on every line"
+						detail={
+							checklist.talkingPointsComplete
+								? undefined
+								: `${audit.slop.missingTalkingPoints.length} missing`
+						}
 					/>
-					<Check ok={checklist.canExport} label="Clear to approve for export" />
+					<StatusRow
+						ok={checklist.canExport}
+						label="Clear to approve for export"
+					/>
 				</ul>
 			</div>
-			<div className="rounded-lg border border-[var(--hairline)] p-3">
-				<p className="field-label mb-2">Parse</p>
+			<div className="rounded-[10px] border border-[var(--hairline)] p-4">
+				<p className="mb-2 text-[12px] text-[var(--ink-2)]">ATS check</p>
 				<p className="m-0">
 					{audit.parse.ok ? "Clean extract" : audit.parse.issues.join(" ")}
 				</p>
 				<p className="mt-2 mb-0 text-[var(--ink-2)]">
-					{audit.parse.extracted.name} · {audit.parse.extracted.email}
+					{[audit.parse.extracted.name, audit.parse.extracted.email]
+						.filter(Boolean)
+						.join(" · ")}
 				</p>
 			</div>
-			<div className="rounded-lg border border-[var(--hairline)] p-3">
-				<p className="field-label mb-2">Job fit</p>
-				<ul className="mt-0 mb-0 pl-5">
+			<div className="rounded-[10px] border border-[var(--hairline)] p-4">
+				<p className="mb-2 text-[12px] text-[var(--ink-2)]">Requirements</p>
+				<ul className="m-0 grid gap-1 p-0">
 					{audit.fit.requiredSkills.map((item) => (
-						<li key={item.skill}>
-							{item.skill}: {item.status}
-						</li>
+						<StatusRow
+							key={item.skill}
+							ok={item.status !== "missing"}
+							label={item.skill}
+							detail={
+								item.status === "present-with-recency"
+									? "evidenced"
+									: item.status === "present"
+										? "partially evidenced"
+										: "gap"
+							}
+						/>
 					))}
-					<li>Title family: {audit.fit.titleFamily ? "yes" : "no"}</li>
-					<li>Seniority: {audit.fit.seniorityAligned ? "aligned" : "off"}</li>
+					<StatusRow ok={audit.fit.titleFamily} label="Title family" />
+					<StatusRow
+						ok={audit.fit.seniorityAligned}
+						label="Seniority aligned"
+					/>
 				</ul>
 			</div>
 			{audit.slop.fingerprints.length > 0 ? (
-				<div className="rounded-lg border border-[var(--hairline)] p-3">
-					<p className="field-label mb-2">Language flags</p>
-					<ul className="mt-0 mb-0 pl-5">
+				<div className="rounded-[10px] border border-[var(--hairline)] p-4">
+					<p className="mb-2 text-[12px] text-[var(--ink-2)]">Language flags</p>
+					<ul className="m-0 grid gap-1 p-0">
 						{audit.slop.fingerprints.map((item) => (
-							<li key={`${item.kind}-${item.detail}`}>
+							<li
+								key={`${item.kind}-${item.detail}`}
+								className="list-none text-[14px]"
+							>
+								<span className="text-[var(--warn)]" aria-hidden>
+									○
+								</span>{" "}
+								<span className="sr-only">Flagged</span>
 								{item.kind}: {item.detail}
 							</li>
 						))}
@@ -69,14 +108,5 @@ export function AuditPanel({
 				</div>
 			) : null}
 		</div>
-	);
-}
-
-function Check({ ok, label }: { ok: boolean; label: string }) {
-	return (
-		<li className="flex gap-2 list-none">
-			<span>{ok ? "✓" : "○"}</span>
-			<span>{label}</span>
-		</li>
 	);
 }

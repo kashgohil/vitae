@@ -279,13 +279,15 @@ pre code {
   }
 }
 
-.profile-workspace {
+.profile-workspace,
+.application-workspace {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr) minmax(50%, 1fr);
   min-height: calc(100vh - 42px);
 }
 
-.profile-rail {
+.profile-rail,
+.application-rail {
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -293,18 +295,21 @@ pre code {
   padding: 16px 8px;
 }
 
-.profile-editor {
+.profile-editor,
+.application-editor {
   min-width: 0;
   padding: 24px 24px 40px;
 }
 
-.profile-preview {
+.profile-preview,
+.application-preview {
   border-left: 1px solid var(--hairline);
   padding: 16px;
   overflow: auto;
 }
 
-.profile-preview .paper {
+.profile-preview .paper,
+.application-preview .paper {
   padding: 2rem 1.7rem 2.2rem;
 }
 
@@ -317,15 +322,18 @@ pre code {
 }
 
 @media (max-width: 1099px) {
-  .profile-workspace {
+  .profile-workspace,
+  .application-workspace {
     grid-template-columns: 190px minmax(0, 1fr);
   }
 
-  .profile-preview {
+  .profile-preview,
+  .application-preview {
     display: none;
   }
 
-  .profile-workspace[data-preview="open"] .profile-preview {
+  .profile-workspace[data-preview="open"] .profile-preview,
+  .application-workspace[data-preview="open"] .application-preview {
     display: block;
     position: fixed;
     top: 42px;
@@ -343,15 +351,18 @@ pre code {
 }
 
 @media (max-width: 759px) {
-  .profile-workspace {
+  .profile-workspace,
+  .application-workspace {
     grid-template-columns: 1fr;
   }
 
-  .profile-workspace[data-preview="open"] .profile-preview {
+  .profile-workspace[data-preview="open"] .profile-preview,
+  .application-workspace[data-preview="open"] .application-preview {
     width: 100%;
   }
 
-  .profile-rail {
+  .profile-rail,
+  .application-rail {
     flex-direction: row;
     flex-wrap: nowrap;
     align-items: center;
@@ -361,7 +372,8 @@ pre code {
     padding: 8px;
   }
 
-  .profile-rail-foot {
+  .profile-rail-foot,
+  .application-rail-foot {
     margin-top: 0;
     padding-top: 0;
     padding-left: 8px;
