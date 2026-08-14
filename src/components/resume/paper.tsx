@@ -13,6 +13,17 @@ import { paperSizeLabel } from "#/shared/paper-size";
 
 export type PaperZoom = "fit" | 1 | 1.5;
 
+/** Docked Fit width from the workspace layout (type lands around 6px). */
+export const FIT_PREVIEW_WIDTH = 330;
+
+export function paperPreviewWidth(
+	zoom: PaperZoom,
+	paperSize: ResumeDesign["paperSize"],
+): number {
+	if (zoom === "fit") return FIT_PREVIEW_WIDTH;
+	return PAGE_GEOMETRY[paperSize].width * zoom;
+}
+
 export function paginateDocument(
 	document: ResumeDocument,
 	design: ResumeDesign,
@@ -26,29 +37,39 @@ export function ResumePaper({
 	zoom,
 	culprits = [],
 	focusedSourceId,
+	fill = false,
 }: {
 	document: ResumeDocument | null;
 	design: ResumeDesign;
 	zoom: PaperZoom;
 	culprits?: string[];
 	focusedSourceId?: string | null;
+	fill?: boolean;
 }) {
 	const frame = useRef<HTMLDivElement>(null);
 	const [width, setWidth] = useState(0);
 
 	useEffect(() => {
+		if (!fill) return;
 		const el = frame.current;
 		if (!el) return;
-		const measure = () => setWidth(el.clientWidth);
+		const host =
+			el.closest(".profile-preview, .application-preview") ??
+			el.parentElement ??
+			el;
+		const measure = () => setWidth(host.clientWidth);
 		measure();
 		const observer = new ResizeObserver(measure);
-		observer.observe(el);
+		observer.observe(host);
 		return () => observer.disconnect();
-	}, []);
+	}, [fill]);
 
 	if (!document) {
 		return (
-			<div className="paper-empty text-[14px] text-[var(--ink-2)]">
+			<div
+				className="paper-empty text-[14px] text-[var(--ink-2)]"
+				style={{ width: fill ? undefined : FIT_PREVIEW_WIDTH }}
+			>
 				Save contact details to see the page.
 			</div>
 		);
@@ -57,11 +78,18 @@ export function ResumePaper({
 	const result = paginateDocument(document, design);
 	const geom = PAGE_GEOMETRY[design.paperSize];
 	const pad = 8;
-	const fitScale = width > 0 ? Math.min((width - pad) / geom.width, 1) : 0.4;
+	const fitTarget =
+		fill && width > 0 ? width : paperPreviewWidth("fit", design.paperSize);
+	const fitScale = Math.min((fitTarget - pad) / geom.width, 1);
 	const scale = zoom === "fit" ? Math.max(0.15, fitScale) : zoom;
+	const stackWidth = geom.width * scale;
 
 	return (
-		<div ref={frame} className="paper-stack">
+		<div
+			ref={frame}
+			className="paper-stack"
+			style={{ width: fill && zoom === "fit" ? "100%" : stackWidth }}
+		>
 			{result.pages.map((page, index) => (
 				<div key={page.index}>
 					{index > 0 ? <div className="paper-break">page break</div> : null}

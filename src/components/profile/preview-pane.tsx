@@ -5,6 +5,7 @@ import { AtsChip, DesignPopover } from "#/components/resume/design-popover";
 import {
 	type PaperZoom,
 	paginateDocument,
+	paperPreviewWidth,
 	ResumePaper,
 } from "#/components/resume/paper";
 import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
@@ -34,7 +35,13 @@ function downloadBase64(filename: string, mime: string, base64: string) {
 	URL.revokeObjectURL(url);
 }
 
-export function PreviewPane({ bank }: { bank: Bank | null }) {
+export function PreviewPane({
+	bank,
+	fill = false,
+}: {
+	bank: Bank | null;
+	fill?: boolean;
+}) {
 	const exportResume = useServerFn(exportResumeFn);
 	const saveDesign = useServerFn(saveProfileDesignFn);
 	const parseExport = useServerFn(parseExportFn);
@@ -102,8 +109,15 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 		role?.scrollIntoView({ block: "center" });
 	}
 
+	const paneWidth = fill
+		? undefined
+		: paperPreviewWidth(zoom, design.paperSize);
+
 	return (
-		<div className="grid gap-3">
+		<div
+			className="grid gap-3"
+			style={paneWidth ? { width: paneWidth } : undefined}
+		>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="m-0 text-[12px] text-[var(--ink-3)]">
 					{TEMPLATE_LABEL[design.template]} ·{" "}
@@ -163,6 +177,7 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 				zoom={zoom}
 				culprits={result?.fit.culprits}
 				focusedSourceId={focused}
+				fill={fill}
 			/>
 			{compiled && result ? (
 				<FitReport

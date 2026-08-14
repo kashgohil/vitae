@@ -282,7 +282,7 @@ pre code {
 .profile-workspace,
 .application-workspace {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) minmax(50%, 1fr);
+  grid-template-columns: 190px minmax(0, 1fr) max-content;
   min-height: calc(100vh - 42px);
 }
 
@@ -303,6 +303,9 @@ pre code {
 
 .profile-preview,
 .application-preview {
+  justify-self: end;
+  width: max-content;
+  max-width: 100%;
   border-left: 1px solid var(--hairline);
   padding: 16px;
   overflow: auto;
@@ -323,6 +326,9 @@ pre code {
 .profile-workspace[data-preview="full"] .profile-preview,
 .application-workspace[data-preview="full"] .application-preview {
   display: block;
+  justify-self: stretch;
+  width: auto;
+  max-width: none;
   border-left: 0;
 }
 
@@ -353,7 +359,8 @@ pre code {
     right: 0;
     bottom: 0;
     z-index: 10;
-    width: 50%;
+    width: max-content;
+    max-width: 100%;
     background: var(--ground);
     box-shadow: var(--shadow-1);
   }
@@ -396,7 +403,8 @@ pre code {
 .paper-stack {
   display: grid;
   gap: 0;
-  width: 100%;
+  width: max-content;
+  max-width: 100%;
   min-height: 12rem;
 }
 

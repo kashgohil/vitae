@@ -7,6 +7,7 @@ import { AtsChip, DesignPopover } from "#/components/resume/design-popover";
 import {
 	type PaperZoom,
 	paginateDocument,
+	paperPreviewWidth,
 	ResumePaper,
 } from "#/components/resume/paper";
 import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
@@ -36,6 +37,7 @@ export function PreviewPane({
 	checklist,
 	profileDesign,
 	applicationOverrides = false,
+	fill = false,
 }: {
 	document: ResumeDocument | null;
 	versionId?: string;
@@ -44,6 +46,7 @@ export function PreviewPane({
 	checklist?: ReadyChecklist;
 	profileDesign?: ResumeDesign;
 	applicationOverrides?: boolean;
+	fill?: boolean;
 }) {
 	const exportDraft = useServerFn(exportDraftFn);
 	const saveDesign = useServerFn(saveJobDesignFn);
@@ -121,8 +124,15 @@ export function PreviewPane({
 		});
 	}
 
+	const paneWidth = fill
+		? undefined
+		: paperPreviewWidth(zoom, design.paperSize);
+
 	return (
-		<div className="grid gap-3">
+		<div
+			className="grid gap-3"
+			style={paneWidth ? { width: paneWidth } : undefined}
+		>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="m-0 text-[12px] text-[var(--ink-3)]">Preview</p>
 				{checklist ? (
@@ -159,6 +169,7 @@ export function PreviewPane({
 				zoom={zoom}
 				culprits={result?.fit.culprits}
 				focusedSourceId={focused}
+				fill={fill}
 			/>
 			{paged && result ? (
 				<FitReport
