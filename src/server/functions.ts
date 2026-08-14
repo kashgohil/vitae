@@ -30,7 +30,23 @@ import {
 import { renderDocx } from "./export/docx";
 import { parsePdf } from "./export/parse";
 import { renderPdf } from "./export/pdf";
+import {
+	approveBrief,
+	createAnalyzedJob,
+	deleteJob,
+	getJob,
+	listJobs,
+	refreshBrief,
+	saveBrief,
+} from "./jobs";
 import { getSession } from "./session";
+import {
+	compileVersion,
+	latestVersion,
+	markVersionReady,
+	requireOwnedVersion,
+	updateVersionBullet,
+} from "./versions";
 
 function slugName(name: string) {
 	return (
@@ -287,4 +303,126 @@ export const parseExportFn = createServerFn({ method: "POST" })
 		const document = compileDocument(bank, data.template);
 		const bytes = await renderPdf(document);
 		return parsePdf(bytes);
+	});
+
+export const listJobsFn = createServerFn({ method: "GET" }).handler(
+	async () => {
+		return listJobs();
+	},
+);
+
+export const getJobFn = createServerFn({ method: "GET" })
+	.validator(z.object({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		return getJob(data.id);
+	});
+
+export const createJobFn = createServerFn({ method: "POST" })
+	.validator(z.object({ rawJd: z.string().min(40) }))
+	.handler(async ({ data }) => {
+		return createAnalyzedJob(data.rawJd);
+	});
+
+export const refreshBriefFn = createServerFn({ method: "POST" })
+	.validator(z.object({ jobId: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		return refreshBrief(data.jobId);
+	});
+
+export const saveBriefFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			jobId: z.string().min(1),
+			positioning: z.string().min(1),
+			pageCount: z.union([z.literal(1), z.literal(2)]),
+		}),
+	)
+	.handler(async ({ data }) => {
+		return saveBrief(data.jobId, {
+			positioning: data.positioning,
+			pageCount: data.pageCount,
+		});
+	});
+
+export const approveBriefFn = createServerFn({ method: "POST" })
+	.validator(z.object({ jobId: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		return approveBrief(data.jobId);
+	});
+
+export const deleteJobFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await deleteJob(data.id);
+		return { ok: true as const };
+	});
+
+export const getDraftFn = createServerFn({ method: "GET" })
+	.validator(z.object({ jobId: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		return latestVersion(data.jobId);
+	});
+
+export const compileDraftFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			jobId: z.string().min(1),
+			template: resumeTemplateSchema,
+			rewrite: z.boolean(),
+		}),
+	)
+	.handler(async ({ data }) => {
+		return compileVersion(data.jobId, data.template, data.rewrite);
+	});
+
+export const updateDraftBulletFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			versionId: z.string().min(1),
+			bulletId: z.string().min(1),
+			text: z.string().min(1),
+			talkingPoint: optionalText,
+		}),
+	)
+	.handler(async ({ data }) => {
+		return updateVersionBullet(data);
+	});
+
+export const markDraftReadyFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			versionId: z.string().min(1),
+			ready: z.boolean(),
+		}),
+	)
+	.handler(async ({ data }) => {
+		return markVersionReady(data.versionId, data.ready);
+	});
+
+export const exportDraftFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			versionId: z.string().min(1),
+			format: z.enum(["pdf", "docx"]),
+		}),
+	)
+	.handler(async ({ data }) => {
+		const row = await requireOwnedVersion(data.versionId);
+		if (!row.ready) {
+			throw new Error("Mark the draft ready before exporting.");
+		}
+		const bytes =
+			data.format === "pdf"
+				? await renderPdf(row.document)
+				: await renderDocx(row.document);
+		const copy = Uint8Array.from(bytes);
+		const name = slugName(row.document.contact.fullName);
+		return {
+			filename: `${name}-tailored.${data.format}`,
+			mime:
+				data.format === "pdf"
+					? "application/pdf"
+					: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+			base64: Buffer.from(copy).toString("base64"),
+		};
 	});
