@@ -1,9 +1,18 @@
 import { describe, expect, test } from "bun:test";
 
 import { BUNDLED_METRICS } from "./metrics";
-import { paginate, toWinAnsi, widthOfText, wrapText } from "./paginate";
+import {
+	columnGeometry,
+	isLayoutChrome,
+	paginate,
+	toWinAnsi,
+	widthOfText,
+	wrapText,
+} from "./paginate";
 import { defaultDesign } from "./schema/design";
 import type { ResumeDocument } from "./schema/document";
+import type { TemplateId } from "./schema/template";
+import { applyTemplate, TEMPLATE_ORDER, TEMPLATE_REGISTRY } from "./templates";
 
 function words(count: number, seed: string): string {
 	const lexicon = [
@@ -240,5 +249,215 @@ describe("paginate", () => {
 			spilled.fit.status === "spills" || spilled.fit.status === "stranded",
 		).toBe(true);
 		expect(spilled.fit.culprits.length).toBeGreaterThan(0);
+	});
+});
+
+function contentTokens(doc: ResumeDocument, template: TemplateId): string[] {
+	const design = applyTemplate(doc.design, template);
+	const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+	const tokens: string[] = [];
+	for (const page of result.pages) {
+		for (const block of page.blocks) {
+			if (!block.text || isLayoutChrome(block.text)) continue;
+			const stripped = block.text
+				.replace(/^\s*[-•]\s*/, "")
+				.replace(/^(Technical|Tools|Methodologies|Languages):\s+/, "");
+			for (const word of stripped.split(/\s+/).filter(Boolean)) {
+				tokens.push(word.replace(/[.,;:]+$/g, ""));
+			}
+		}
+	}
+	return tokens;
+}
+
+function documentTokens(doc: ResumeDocument): Set<string> {
+	const parts = [
+		doc.contact.fullName,
+		doc.headline,
+		doc.summary ?? "",
+		doc.contact.email,
+		doc.contact.phone ?? "",
+		doc.contact.city ?? "",
+		...doc.experience.flatMap((role) => [
+			role.title,
+			role.employer,
+			role.location ?? "",
+			role.startDate,
+			role.endDate ?? "Present",
+			...role.bullets.map((bullet) => bullet.text),
+			...role.skillsUsed,
+		]),
+		...doc.education.flatMap((item) => [
+			item.degree ?? "",
+			item.field ?? "",
+			item.institution,
+			item.startDate ?? "",
+			item.endDate ?? "",
+		]),
+		...doc.certifications.flatMap((item) => [
+			item.name,
+			item.issuer ?? "",
+			item.date ?? "",
+		]),
+		...doc.skills,
+		"Skills",
+		"used:",
+		"|",
+		"-",
+	];
+	const tokens = new Set<string>();
+	for (const part of parts) {
+		for (const word of toWinAnsi(part).split(/\s+/).filter(Boolean)) {
+			tokens.add(word.replace(/[.,;:]+$/g, ""));
+		}
+	}
+	return tokens;
+}
+
+describe("templates", () => {
+	test("every template is a rearrangement of the same document words", () => {
+		const doc = fixtureDocument({ roles: 3, bullets: 3, bulletWords: 20 });
+		const allowed = documentTokens(doc);
+		for (const template of TEMPLATE_ORDER) {
+			for (const token of contentTokens(doc, template)) {
+				expect(allowed.has(token)).toBe(true);
+			}
+			const design = applyTemplate(doc.design, template);
+			const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+			const text = result.pages
+				.flatMap((page) => page.blocks.map((block) => block.text ?? ""))
+				.join("\n");
+			expect(text).toContain("Ada Lovelace");
+			expect(text).toContain("Title 1");
+			expect(text).toContain("Employer 1");
+			expect(text).toContain("2010-01");
+			expect(text).toContain("Rust");
+		}
+	});
+
+	test("sidebar places rail sections on a second x origin", () => {
+		const doc = fixtureDocument({ roles: 2, bullets: 2, bulletWords: 16 });
+		const design = applyTemplate(doc.design, "sidebar");
+		const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+		const columns = columnGeometry(design.paperSize, TEMPLATE_REGISTRY.sidebar);
+		const xs = new Set(
+			result.pages[0]?.blocks
+				.filter((block) => block.kind !== "rect")
+				.map((block) => Math.round(block.x)) ?? [],
+		);
+		expect(xs.has(Math.round(columns.main.x))).toBe(true);
+		expect(columns.side).not.toBeNull();
+		if (columns.side) {
+			expect(xs.has(Math.round(columns.side.x))).toBe(true);
+		}
+	});
+
+	test("right-aligned dates sit on the role title line", () => {
+		const doc = fixtureDocument({ roles: 1, bullets: 1, bulletWords: 8 });
+		const design = applyTemplate(doc.design, "compact");
+		const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+		const title = result.pages[0]?.blocks.find(
+			(block) => block.text === "Title 1, Employer 1",
+		);
+		const date = result.pages[0]?.blocks.find((block) =>
+			block.text?.startsWith("2010-01"),
+		);
+		expect(title).toBeDefined();
+		expect(date).toBeDefined();
+		if (title && date) {
+			expect(date.y).toBe(title.y);
+			expect(date.x).toBeGreaterThan(title.x);
+		}
+	});
+
+	test("banner emits a filled band behind the header", () => {
+		const doc = fixtureDocument({ roles: 1, bullets: 1, bulletWords: 12 });
+		const design = applyTemplate(doc.design, "banner");
+		const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+		const band = result.pages[0]?.blocks.find((block) => block.kind === "rect");
+		expect(band).toBeDefined();
+		const name = result.pages[0]?.blocks.find(
+			(block) => block.text === "Ada Lovelace",
+		);
+		expect(name).toBeDefined();
+		if (band && name) {
+			expect(name.y).toBeGreaterThan(band.y);
+			expect(name.y).toBeLessThan(band.y + band.height);
+		}
+	});
+
+	test("academic prints page numbers and leaves education before experience", () => {
+		const doc = fixtureDocument({ roles: 8, bullets: 4, bulletWords: 28 });
+		const design = applyTemplate(doc.design, "academic");
+		expect(design.sections[1]).toBe("education");
+		const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+		expect(result.pages.length).toBeGreaterThan(1);
+		const first = result.pages[0]?.blocks.find(
+			(block) => block.text === "1" && !block.sourceId,
+		);
+		expect(first).toBeDefined();
+		const texts =
+			result.pages[0]?.blocks
+				.map((block) => block.text ?? "")
+				.filter(Boolean) ?? [];
+		expect(texts.indexOf("EDUCATION")).toBeLessThan(
+			texts.indexOf("EXPERIENCE"),
+		);
+	});
+
+	test("hiding and reordering sections is reflected in the block list", () => {
+		const doc = fixtureDocument({ roles: 2, bullets: 2, bulletWords: 12 });
+		const hidden = {
+			...doc.design,
+			sections: ["experience", "skills"] as const,
+		};
+		const hiddenResult = paginate(
+			{ ...doc, design: { ...doc.design, sections: [...hidden.sections] } },
+			{ ...doc.design, sections: [...hidden.sections] },
+			BUNDLED_METRICS,
+		);
+		const hiddenText = hiddenResult.pages
+			.flatMap((page) => page.blocks.map((block) => block.text ?? ""))
+			.join("\n");
+		expect(hiddenText).toContain("EXPERIENCE");
+		expect(hiddenText).toContain("SKILLS");
+		expect(hiddenText).not.toContain("EDUCATION");
+		expect(hiddenText).not.toContain("CERTIFICATIONS");
+
+		const reordered = {
+			...doc.design,
+			sections: [
+				"skills",
+				"experience",
+				"education",
+			] as ResumeDocument["design"]["sections"],
+		};
+		const reorderedResult = paginate(
+			{ ...doc, design: reordered },
+			reordered,
+			BUNDLED_METRICS,
+		);
+		const texts =
+			reorderedResult.pages[0]?.blocks
+				.map((block) => block.text ?? "")
+				.filter((text) => text === "SKILLS" || text === "EXPERIENCE") ?? [];
+		expect(texts[0]).toBe("SKILLS");
+		expect(texts[1]).toBe("EXPERIENCE");
+	});
+
+	test("sizeRange clamps the body size into the template's window", () => {
+		const doc = fixtureDocument({ roles: 1, bullets: 1, bulletWords: 8 });
+		doc.design.typography.sizePt = 12;
+		const compact = applyTemplate(doc.design, "compact");
+		expect(compact.typography.sizePt).toBe(10.5);
+		const result = paginate(
+			{ ...doc, design: compact },
+			compact,
+			BUNDLED_METRICS,
+		);
+		const body = result.pages[0]?.blocks.find(
+			(block) => block.kind === "bullet",
+		);
+		expect(body?.sizePt).toBeLessThanOrEqual(10.5);
 	});
 });
