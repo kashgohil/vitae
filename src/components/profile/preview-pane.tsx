@@ -2,6 +2,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 
 import { AtsChip, DesignPopover } from "#/components/resume/design-popover";
+import { DocxExportNote } from "#/components/resume/docx-export-note";
 import {
 	type PaperZoom,
 	paginateDocument,
@@ -19,6 +20,7 @@ import {
 import type { ParseHealth, ResumeDesign } from "#/shared";
 import type { Bank } from "#/shared/compile";
 import { compileDocument } from "#/shared/compile";
+import { FACE_LABEL } from "#/shared/faces";
 import { defaultDesign } from "#/shared/schema/design";
 import { docxPageBreakLabel, TEMPLATE_LABEL } from "#/shared/templates";
 
@@ -121,8 +123,7 @@ export function PreviewPane({
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="m-0 text-[12px] text-[var(--ink-3)]">
 					{TEMPLATE_LABEL[design.template]} ·{" "}
-					{design.typography.face === "times" ? "Times" : "Arial"} ·{" "}
-					{design.typography.sizePt}pt ·{" "}
+					{FACE_LABEL[design.typography.face]} · {design.typography.sizePt}pt ·{" "}
 					{docxPageBreakLabel(design.typography.face)}
 					{design.template === "sidebar"
 						? " Word uses a borderless table — parsers often scramble the record."
@@ -146,6 +147,7 @@ export function PreviewPane({
 					</Button>
 				</div>
 			</div>
+			<DocxExportNote design={design} onChange={(next) => void commit(next)} />
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				{compiled ? (
 					<DesignPopover
@@ -155,6 +157,7 @@ export function PreviewPane({
 						onChange={(next) => void commit(next)}
 						scope="profile"
 						profileDesign={design}
+						ats={ats}
 					/>
 				) : null}
 				<PaperToolbar
