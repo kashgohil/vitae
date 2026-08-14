@@ -1,3 +1,10 @@
+import {
+	FACE_LABEL as FACE_LABEL_FROM_FACES,
+	docxPageBreakLabel as faceDocxPageBreakLabel,
+	faceEntry,
+	forcesDocxPageBreaks as faceForcesDocxPageBreaks,
+	PICKABLE_FACES as PICKABLE_FACES_FROM_FACES,
+} from "./faces";
 import { DEFAULT_SECTIONS, type ResumeDesign } from "./schema/design";
 import type { SectionId, TemplateId, TemplateSpec } from "./schema/template";
 import type { ResumeFace } from "./schema/typography";
@@ -22,24 +29,8 @@ export const TEMPLATE_LABEL: Record<TemplateId, string> = {
 	academic: "Academic",
 };
 
-export const PICKABLE_FACES = [
-	"times",
-	"arial",
-] as const satisfies readonly ResumeFace[];
-
-export const FACE_LABEL: Record<ResumeFace, string> = {
-	times: "Times",
-	arial: "Arial",
-	georgia: "Georgia",
-	cambria: "Cambria",
-	calibri: "Calibri",
-	verdana: "Verdana",
-	"source-serif": "Source Serif",
-	"eb-garamond": "EB Garamond",
-	newsreader: "Newsreader",
-	"ibm-plex-sans": "IBM Plex Sans",
-	inter: "Inter",
-};
+export const PICKABLE_FACES = PICKABLE_FACES_FROM_FACES;
+export const FACE_LABEL = FACE_LABEL_FROM_FACES;
 
 export const SECTION_LABEL: Record<SectionId, string> = {
 	summary: "Summary",
@@ -55,27 +46,54 @@ export const DENSITY_SCALE = {
 	airy: 1.32,
 } as const;
 
-const UNIVERSAL_SYSTEM_FACES = new Set<ResumeFace>([
-	"times",
-	"arial",
-	"georgia",
-	"cambria",
-	"calibri",
-	"verdana",
-]);
-
 export function forcesDocxPageBreaks(face: ResumeFace): boolean {
-	return UNIVERSAL_SYSTEM_FACES.has(face);
+	return faceForcesDocxPageBreaks(face);
 }
 
 export function docxPageBreakLabel(face: ResumeFace): string {
-	return forcesDocxPageBreaks(face)
-		? "Page breaks match the preview."
-		: "Word will reflow this face.";
+	return faceDocxPageBreakLabel(face);
 }
 
 export function clampSizePt(sizePt: number, range: [number, number]): number {
 	return Math.min(range[1], Math.max(range[0], sizePt));
+}
+
+export function intersectSizeRange(
+	left: [number, number],
+	right: [number, number],
+): [number, number] {
+	const lo = Math.max(left[0], right[0]);
+	const hi = Math.min(left[1], right[1]);
+	return lo <= hi ? [lo, hi] : left;
+}
+
+export function typographySizeRange(
+	template: TemplateId,
+	face: ResumeFace,
+): [number, number] {
+	return intersectSizeRange(
+		TEMPLATE_REGISTRY[template].sizeRange,
+		faceEntry(face).sizeRange,
+	);
+}
+
+export function clampTypographySize(
+	sizePt: number,
+	template: TemplateId,
+	face: ResumeFace,
+): number {
+	return clampSizePt(sizePt, typographySizeRange(template, face));
+}
+
+export function sizeClampNote(
+	requested: number,
+	applied: number,
+	template: TemplateId,
+	face: ResumeFace,
+): string | null {
+	if (requested === applied) return null;
+	const range = typographySizeRange(template, face);
+	return `${TEMPLATE_LABEL[template]} × ${FACE_LABEL[face]}: ${requested} pt is outside ${range[0]}–${range[1]}. Using ${applied}.`;
 }
 
 export function sectionsEqual(
@@ -104,11 +122,29 @@ const AUTO_SECTION_ORDERS: SectionId[][] = [
 	defaultSectionsFor("skills-first"),
 ];
 
+export function applyFace(
+	design: ResumeDesign,
+	face: ResumeFace,
+): ResumeDesign {
+	return {
+		...design,
+		typography: {
+			...design.typography,
+			face,
+			docxFallback: undefined,
+			sizePt: clampTypographySize(
+				design.typography.sizePt,
+				design.template,
+				face,
+			),
+		},
+	};
+}
+
 export function applyTemplate(
 	design: ResumeDesign,
 	template: TemplateId,
 ): ResumeDesign {
-	const spec = TEMPLATE_REGISTRY[template];
 	const auto = AUTO_SECTION_ORDERS.some((order) =>
 		sectionsEqual(design.sections, order),
 	);
@@ -117,7 +153,11 @@ export function applyTemplate(
 		template,
 		typography: {
 			...design.typography,
-			sizePt: clampSizePt(design.typography.sizePt, spec.sizeRange),
+			sizePt: clampTypographySize(
+				design.typography.sizePt,
+				template,
+				design.typography.face,
+			),
 		},
 		sections: auto ? defaultSectionsFor(template) : design.sections,
 	};

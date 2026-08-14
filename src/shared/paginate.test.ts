@@ -59,7 +59,7 @@ export function fixtureDocument(opts: {
 	bulletWords?: number;
 	paperSize?: "letter" | "a4";
 	leading?: "tight" | "normal" | "open";
-	face?: "times" | "arial";
+	face?: ResumeDocument["design"]["typography"]["face"];
 }): ResumeDocument {
 	const bullets = opts.bullets ?? 3;
 	const bulletWords = opts.bulletWords ?? 28;

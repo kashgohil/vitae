@@ -3,14 +3,17 @@ import {
 	type FacePair,
 	facePair,
 	type MetricsTable,
-	resolveLayoutFace,
 } from "./metrics";
 import { contactLine, formatYearMonthRange } from "./plain-text";
 import type { ResumeDesign } from "./schema/design";
 import type { ResumeDocument, ResumeRoleBlock } from "./schema/document";
 import type { SectionId, TemplateSpec } from "./schema/template";
 import type { ResumeFace } from "./schema/typography";
-import { clampSizePt, DENSITY_SCALE, TEMPLATE_REGISTRY } from "./templates";
+import {
+	clampTypographySize,
+	DENSITY_SCALE,
+	TEMPLATE_REGISTRY,
+} from "./templates";
 
 export const PAGE_GEOMETRY = {
 	letter: { width: 612, height: 792 },
@@ -979,8 +982,8 @@ function makeEngine(
 ): Engine {
 	const spec = TEMPLATE_REGISTRY[design.template];
 	const geom = PAGE_GEOMETRY[design.paperSize];
-	const face = resolveLayoutFace(design.typography.face);
-	const size = clampSizePt(design.typography.sizePt, spec.sizeRange);
+	const face = design.typography.face;
+	const size = clampTypographySize(design.typography.sizePt, spec.id, face);
 	return {
 		geom,
 		margin: PAGE_MARGIN,
