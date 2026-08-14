@@ -15,6 +15,8 @@
 
 :root,
 [data-theme="dark"] {
+  color-scheme: dark;
+
   --ground: #0b0c0e;
   --surface: #121419;
   --surface-2: #171a20;
@@ -69,6 +71,8 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
+
   --ground: #f6f7f8;
   --surface: #ffffff;
   --surface-2: #eff1f4;
@@ -100,37 +104,12 @@
   --destructive-foreground: #ffffff;
 }
 
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) {
-    --ground: #f6f7f8;
-    --surface: #ffffff;
-    --surface-2: #eff1f4;
-    --raised: #ffffff;
-    --hairline: #e2e5ea;
-    --hairline-strong: #c9cfd8;
-
-    --ink: #12151a;
-    --ink-2: #565d68;
-    --ink-3: #7c838e;
-    --ink-4: #9ba2ac;
-
-    --brand: #4b57c6;
-    --brand-2: #3a44a5;
-    --brand-wash: rgba(75, 87, 198, 0.1);
-
-    --ok: #177f55;
-    --ok-wash: rgba(23, 127, 85, 0.11);
-    --warn: #8a6008;
-    --warn-wash: rgba(138, 96, 8, 0.11);
-    --bad: #b03d2c;
-    --bad-wash: rgba(176, 61, 44, 0.1);
-
-    --shadow-1: 0 1px 2px rgba(16, 20, 28, 0.06), 0 8px 24px rgba(16, 20, 28, 0.07);
-    --shadow-paper: 0 1px 2px rgba(16, 20, 28, 0.07), 0 20px 46px rgba(16, 20, 28, 0.13);
-
-    --primary-foreground: #ffffff;
-  }
-}
+/* Theme state is always explicit: <html data-theme> is stamped on every render, so
+   :root bare is a dark-first fallback only. Phase 03's toggle resolves a "system"
+   choice in JS and stamps the attribute before paint -- which it needs anyway for
+   persistence and to avoid FOUC, and which lets the toggle distinguish an explicit
+   choice from following the OS. Do not reintroduce a prefers-color-scheme copy of
+   the palette here; two copies drift. */
 
 @theme inline {
   --font-sans: "Inter", system-ui, sans-serif;
