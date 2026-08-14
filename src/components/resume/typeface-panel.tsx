@@ -3,7 +3,6 @@ import { useState } from "react";
 import { StatusChip } from "#/components/application/status-chip";
 import { Button } from "#/components/ui/button";
 import { Slider } from "#/components/ui/slider";
-import { cn } from "#/lib/utils";
 import type { ParseHealth, ResumeDesign, ResumeFace } from "#/shared";
 import {
 	docxConsequence,
@@ -139,10 +138,7 @@ export function TypefacePanel({
 										key={id}
 										type="button"
 										aria-pressed={selected}
-										className={cn(
-											"flat grid gap-1 px-2 py-1.5 text-left",
-											selected && "bg-[var(--ink)] text-[var(--paper)]",
-										)}
+										className="raised grid gap-1 px-2 py-1.5 text-left"
 										onClick={() => setFace(id)}
 									>
 										<span className="text-[11px] text-[var(--ink-2)]">
@@ -208,9 +204,7 @@ export function TypefacePanel({
 							key={item.id}
 							type="button"
 							size="sm"
-							variant={
-								design.typography.leading === item.id ? "default" : "secondary"
-							}
+							variant="secondary"
 							aria-pressed={design.typography.leading === item.id}
 							onClick={() => setLeading(item.id)}
 						>
@@ -239,11 +233,7 @@ export function TypefacePanel({
 							key={item.id}
 							type="button"
 							size="sm"
-							variant={
-								design.typography.headingCase === item.id
-									? "default"
-									: "secondary"
-							}
+							variant="secondary"
 							aria-pressed={design.typography.headingCase === item.id}
 							onClick={() => setHeadingCase(item.id)}
 						>

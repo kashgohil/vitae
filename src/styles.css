@@ -112,10 +112,11 @@
 }
 
 /* Bureau: black ink on white paper, one light theme, no hue except --danger.
-   Depth is carried by exactly two devices -- a 1px bevel on machine parts
-   (--bevel) and a hard offset on things above the page (--lift). Never blur,
-   and never invert a bevel into a recess: a surface that is neither raised nor
-   floating is plain paper, which is how fields and the document read.
+   Depth is carried by a 1px bevel on machine parts (--bevel) and a hard offset
+   on things above the page (--lift). Never blur. A surface that is neither
+   raised nor floating is plain paper, which is how fields and the document
+   read -- an inset bevel belongs only to a control that is currently pressed
+   or selected, never to a resting surface.
    Do not reintroduce a dark palette or a prefers-color-scheme block. */
 :root {
   color-scheme: light;
@@ -1054,6 +1055,22 @@ pre code {
   .flat {
     background: var(--paper);
     border: 1px solid var(--ink);
+  }
+
+  /*
+   * Recessed is a state, never a resting surface: a switch that is on stays
+   * pushed in. Fields and documents are flat paper and must not use this --
+   * an inset bevel on something you are merely reading is the thing that made
+   * the first pass look wrong.
+   */
+  .recessed,
+  .raised[aria-pressed="true"] {
+    /* A 2px shade on the lit edge: at 1px the well is too shallow to tell from
+       a raised control at a glance, which is the whole job of this state. */
+    background: var(--chrome-2);
+    box-shadow: inset 2px 2px 0 var(--bevel-lo), inset -1px -1px 0 var(--bevel-hi);
+    color: var(--ink);
+    font-weight: 600;
   }
 
   /*

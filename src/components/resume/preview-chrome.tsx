@@ -64,7 +64,7 @@ export function PaperToolbar({
 						key={String(option.value)}
 						type="button"
 						size="sm"
-						variant={zoom === option.value ? "default" : "secondary"}
+						variant="secondary"
 						onClick={() => onZoom(option.value)}
 						aria-pressed={zoom === option.value}
 					>
@@ -78,7 +78,7 @@ export function PaperToolbar({
 						key={size}
 						type="button"
 						size="sm"
-						variant={paperSize === size ? "default" : "secondary"}
+						variant="secondary"
 						onClick={() => onPaperSize(size)}
 						aria-pressed={paperSize === size}
 					>

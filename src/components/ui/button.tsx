@@ -5,21 +5,22 @@ import { Slot } from "radix-ui"
 import { cn } from "#/lib/utils.ts"
 
 /*
- * default      solid ink, floating -- the action the screen is for
+ * default      floating paper -- the action the screen is for
  * secondary    raised chrome -- the ordinary machine part
  * outline      flat paper -- sits inside a raised surface
  * ghost        text only, no depth -- rows, rails, anything repeated
  * destructive  the only place --danger appears in the product
+ *
+ * A floating control keeps a paper fill: the offset shadow is solid ink, and
+ * ink on ink reads as a smudge rather than as height.
  */
 const buttonVariants = cva(
   "press inline-flex shrink-0 items-center justify-center gap-2 text-sm font-medium whitespace-nowrap outline-none disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default:
-          "floating bg-primary text-primary-foreground border-primary font-semibold",
-        destructive:
-          "floating bg-destructive text-destructive-foreground border-destructive font-semibold",
+        default: "floating text-foreground font-semibold",
+        destructive: "floating border-destructive text-destructive font-semibold",
         outline: "flat text-foreground hover:bg-secondary",
         secondary: "raised text-secondary-foreground hover:bg-[var(--bevel-hi)]",
         ghost:

@@ -10,5 +10,6 @@ curl -s -b "$COOKIES" "http://localhost:3024$PATHNAME" -o "$S/$NAME.raw.html"
 # Inline the compiled stylesheet and pin the viewport so Quick Look lays out at WIDTH.
 bun "$(dirname "$0")/inline.ts" "$S/$NAME.raw.html" "$S/$NAME.html" "$WIDTH"
 rm -f "$S/$NAME.html.png"
-(cd "$S" && qlmanage -t -s "$WIDTH" -o . "$NAME.html" >/dev/null 2>&1)
+SHOT="${SHOT_SIZE:-$WIDTH}"
+(cd "$S" && qlmanage -t -s "$SHOT" -o . "$NAME.html" >/dev/null 2>&1)
 echo "$S/$NAME.html.png"

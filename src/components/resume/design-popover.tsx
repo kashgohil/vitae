@@ -139,9 +139,8 @@ export function DesignPopover({
 											key={id}
 											type="button"
 											className={cn(
-												"flat grid justify-items-center gap-1 p-1.5 text-[11px] text-[var(--ink-2)]",
-												selected &&
-													"bg-[var(--ink)] font-semibold text-[var(--paper)]",
+												"raised grid justify-items-center gap-1 p-1.5 text-[11px]",
+												selected ? "text-[var(--ink)]" : "text-[var(--ink-2)]",
 											)}
 											aria-pressed={selected}
 											onClick={() => setTemplate(id)}
