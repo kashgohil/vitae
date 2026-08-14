@@ -120,35 +120,7 @@ export function PreviewPane({
 			className="grid gap-3"
 			style={paneWidth ? { width: paneWidth } : undefined}
 		>
-			<div className="flex flex-wrap items-center justify-between gap-2">
-				<p className="m-0 text-[12px] text-[var(--ink-3)]">
-					{TEMPLATE_LABEL[design.template]} ·{" "}
-					{FACE_LABEL[design.typography.face]} · {design.typography.sizePt}pt ·{" "}
-					{docxPageBreakLabel(design.typography.face)}
-					{design.template === "sidebar"
-						? " Word uses a borderless table — parsers often scramble the record."
-						: ""}
-				</p>
-				<div className="flex flex-wrap gap-2">
-					<Button
-						size="sm"
-						disabled={Boolean(busy) || !bank}
-						onClick={() => void runExport("pdf")}
-					>
-						{busy === "pdf" ? "Exporting…" : "Export PDF"}
-					</Button>
-					<Button
-						size="sm"
-						variant="secondary"
-						disabled={Boolean(busy) || !bank}
-						onClick={() => void runExport("docx")}
-					>
-						{busy === "docx" ? "Exporting…" : "Export DOCX"}
-					</Button>
-				</div>
-			</div>
-			<DocxExportNote design={design} onChange={(next) => void commit(next)} />
-			<div className="flex flex-wrap items-center justify-between gap-2">
+			<div className="toolbar">
 				{compiled ? (
 					<DesignPopover
 						document={compiled}
@@ -166,8 +138,24 @@ export function PreviewPane({
 					paperSize={design.paperSize}
 					onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
 				/>
+				<div className="segmented ml-auto">
+					<Button
+						size="sm"
+						disabled={Boolean(busy) || !bank}
+						onClick={() => void runExport("pdf")}
+					>
+						{busy === "pdf" ? "Exporting…" : "PDF"}
+					</Button>
+					<Button
+						size="sm"
+						variant="secondary"
+						disabled={Boolean(busy) || !bank}
+						onClick={() => void runExport("docx")}
+					>
+						{busy === "docx" ? "Exporting…" : "DOCX"}
+					</Button>
+				</div>
 			</div>
-			<AtsChip report={ats} template={design.template} />
 			{error ? (
 				<Alert variant="destructive">
 					<AlertTitle>Export failed</AlertTitle>
@@ -182,6 +170,18 @@ export function PreviewPane({
 				focusedSourceId={focused}
 				fill={fill}
 			/>
+			<div className="flex flex-wrap items-center gap-2">
+				<AtsChip report={ats} template={design.template} />
+				<p className="m-0 text-[11px] text-[var(--ink-2)]">
+					{TEMPLATE_LABEL[design.template]} ·{" "}
+					{FACE_LABEL[design.typography.face]} · {design.typography.sizePt}pt ·{" "}
+					{docxPageBreakLabel(design.typography.face)}
+					{design.template === "sidebar"
+						? " Word uses a borderless table — parsers often scramble the record."
+						: ""}
+				</p>
+			</div>
+			<DocxExportNote design={design} onChange={(next) => void commit(next)} />
 			{compiled && result ? (
 				<FitReport
 					document={compiled}

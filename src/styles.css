@@ -372,6 +372,31 @@ pre code {
   }
 }
 
+/* Buttons that share an edge, the way a machine's mode switches do. */
+.segmented {
+  display: inline-flex;
+}
+
+.segmented > * + * {
+  margin-left: -1px;
+}
+
+.segmented > *:hover,
+.segmented > *[aria-pressed="true"] {
+  position: relative;
+  z-index: 1;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  background: var(--chrome);
+  border: 1px solid var(--ink);
+  box-shadow: var(--bevel);
+}
 
 .profile-workspace,
 .application-workspace,
@@ -1026,6 +1051,10 @@ pre code {
    */
   .mark {
     display: inline-flex;
+    /* Never stretch. Dropped into a grid a solid-ink chip becomes a full-width
+       black bar, which reads as a banner rather than as a status. */
+    width: fit-content;
+    justify-self: start;
     align-items: center;
     gap: 0.35rem;
     height: 20px;

@@ -57,8 +57,8 @@ export function PaperToolbar({
 	onPaperSize: (size: PaperSize) => void;
 }) {
 	return (
-		<div className="flex flex-wrap items-center gap-2">
-			<div className="flex flex-wrap gap-1">
+		<>
+			<div className="segmented" role="group" aria-label="Zoom">
 				{ZOOM_OPTIONS.map((option) => (
 					<Button
 						key={String(option.value)}
@@ -72,7 +72,7 @@ export function PaperToolbar({
 					</Button>
 				))}
 			</div>
-			<div className="flex flex-wrap gap-1">
+			<div className="segmented" role="group" aria-label="Paper size">
 				{(["letter", "a4"] as const).map((size) => (
 					<Button
 						key={size}
@@ -86,7 +86,7 @@ export function PaperToolbar({
 					</Button>
 				))}
 			</div>
-		</div>
+		</>
 	);
 }
 
