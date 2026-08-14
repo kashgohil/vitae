@@ -106,6 +106,8 @@ function ApplicationPage() {
 						jobId={job.id}
 						ready={Boolean(draft?.ready)}
 						checklist={draft?.checklist}
+						profileDesign={bank?.profile.design}
+						applicationOverrides={Boolean(job.design)}
 					/>
 				</aside>
 			</div>

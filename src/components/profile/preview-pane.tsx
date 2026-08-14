@@ -1,6 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 
+import { AtsChip, DesignPopover } from "#/components/resume/design-popover";
 import {
 	type PaperZoom,
 	paginateDocument,
@@ -9,11 +10,16 @@ import {
 import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { exportResumeFn, saveProfileDesignFn } from "#/server/functions";
-import type { ResumeDesign } from "#/shared";
+import {
+	exportResumeFn,
+	parseExportFn,
+	saveProfileDesignFn,
+} from "#/server/functions";
+import type { ParseHealth, ResumeDesign } from "#/shared";
 import type { Bank } from "#/shared/compile";
 import { compileDocument } from "#/shared/compile";
 import { defaultDesign } from "#/shared/schema/design";
+import { docxPageBreakLabel, TEMPLATE_LABEL } from "#/shared/templates";
 
 import { useRefresh } from "./helpers";
 
@@ -31,6 +37,7 @@ function downloadBase64(filename: string, mime: string, base64: string) {
 export function PreviewPane({ bank }: { bank: Bank | null }) {
 	const exportResume = useServerFn(exportResumeFn);
 	const saveDesign = useServerFn(saveProfileDesignFn);
+	const parseExport = useServerFn(parseExportFn);
 	const refresh = useRefresh();
 	const incoming = bank?.profile.design;
 	const [design, setDesign] = useState<ResumeDesign>(
@@ -40,12 +47,31 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 	const [focused, setFocused] = useState<string | null>(null);
 	const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [ats, setAts] = useState<ParseHealth | null>(null);
 	const compiled = bank ? compileDocument(bank, design) : null;
 	const result = compiled ? paginateDocument(compiled, design) : null;
 
 	useEffect(() => {
 		if (incoming) setDesign(incoming);
 	}, [incoming]);
+
+	useEffect(() => {
+		if (!bank) return;
+		let cancelled = false;
+		const timer = window.setTimeout(() => {
+			void parseExport({ data: { design } })
+				.then((report) => {
+					if (!cancelled) setAts(report);
+				})
+				.catch(() => {
+					if (!cancelled) setAts(null);
+				});
+		}, 280);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(timer);
+		};
+	}, [bank, design, parseExport]);
 
 	async function commit(next: ResumeDesign) {
 		setDesign(next);
@@ -80,8 +106,13 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 		<div className="grid gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="m-0 text-[12px] text-[var(--ink-3)]">
-					Standard · {design.typography.face === "times" ? "Times" : "Arial"} ·{" "}
-					{design.typography.sizePt}pt
+					{TEMPLATE_LABEL[design.template]} ·{" "}
+					{design.typography.face === "times" ? "Times" : "Arial"} ·{" "}
+					{design.typography.sizePt}pt ·{" "}
+					{docxPageBreakLabel(design.typography.face)}
+					{design.template === "sidebar"
+						? " Word uses a borderless table — parsers often scramble the record."
+						: ""}
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button
@@ -101,12 +132,25 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 					</Button>
 				</div>
 			</div>
-			<PaperToolbar
-				zoom={zoom}
-				onZoom={setZoom}
-				paperSize={design.paperSize}
-				onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
-			/>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				{compiled ? (
+					<DesignPopover
+						document={compiled}
+						design={design}
+						result={result ?? paginateDocument(compiled, design)}
+						onChange={(next) => void commit(next)}
+						scope="profile"
+						profileDesign={design}
+					/>
+				) : null}
+				<PaperToolbar
+					zoom={zoom}
+					onZoom={setZoom}
+					paperSize={design.paperSize}
+					onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
+				/>
+			</div>
+			<AtsChip report={ats} template={design.template} />
 			{error ? (
 				<Alert variant="destructive">
 					<AlertTitle>Export failed</AlertTitle>

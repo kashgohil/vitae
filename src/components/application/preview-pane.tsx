@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 
 import { StatusChip } from "#/components/application/status-chip";
+import { AtsChip, DesignPopover } from "#/components/resume/design-popover";
 import {
 	type PaperZoom,
 	paginateDocument,
@@ -11,9 +12,19 @@ import {
 import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { exportDraftFn, saveJobDesignFn } from "#/server/functions";
-import type { ReadyChecklist, ResumeDesign, ResumeDocument } from "#/shared";
+import {
+	exportDraftFn,
+	parseExportFn,
+	saveJobDesignFn,
+} from "#/server/functions";
+import type {
+	ParseHealth,
+	ReadyChecklist,
+	ResumeDesign,
+	ResumeDocument,
+} from "#/shared";
 import { defaultDesign } from "#/shared/schema/design";
+import { docxPageBreakLabel, TEMPLATE_LABEL } from "#/shared/templates";
 
 import { downloadBase64, failingCheckCount, useRefresh } from "./helpers";
 
@@ -23,15 +34,20 @@ export function PreviewPane({
 	jobId,
 	ready,
 	checklist,
+	profileDesign,
+	applicationOverrides = false,
 }: {
 	document: ResumeDocument | null;
 	versionId?: string;
 	jobId: string;
 	ready: boolean;
 	checklist?: ReadyChecklist;
+	profileDesign?: ResumeDesign;
+	applicationOverrides?: boolean;
 }) {
 	const exportDraft = useServerFn(exportDraftFn);
 	const saveDesign = useServerFn(saveJobDesignFn);
+	const parseExport = useServerFn(parseExportFn);
 	const navigate = useNavigate();
 	const refresh = useRefresh();
 	const incoming = document?.design;
@@ -42,6 +58,8 @@ export function PreviewPane({
 	const [focused, setFocused] = useState<string | null>(null);
 	const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const [ats, setAts] = useState<ParseHealth | null>(null);
+	const profile = profileDesign ?? defaultDesign();
 	const left = checklist ? failingCheckCount(checklist) : 0;
 	const paged = document ? { ...document, design } : null;
 	const result = paged ? paginateDocument(paged, design) : null;
@@ -49,6 +67,24 @@ export function PreviewPane({
 	useEffect(() => {
 		if (incoming) setDesign(incoming);
 	}, [incoming]);
+
+	useEffect(() => {
+		if (!versionId) return;
+		let cancelled = false;
+		const timer = window.setTimeout(() => {
+			void parseExport({ data: { design, versionId } })
+				.then((report) => {
+					if (!cancelled) setAts(report);
+				})
+				.catch(() => {
+					if (!cancelled) setAts(null);
+				});
+		}, 280);
+		return () => {
+			cancelled = true;
+			window.clearTimeout(timer);
+		};
+	}, [design, parseExport, versionId]);
 
 	async function commit(next: ResumeDesign) {
 		setDesign(next);
@@ -97,12 +133,26 @@ export function PreviewPane({
 					</StatusChip>
 				) : null}
 			</div>
-			<PaperToolbar
-				zoom={zoom}
-				onZoom={setZoom}
-				paperSize={design.paperSize}
-				onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
-			/>
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				{paged ? (
+					<DesignPopover
+						document={paged}
+						design={design}
+						result={result ?? paginateDocument(paged, design)}
+						onChange={(next) => void commit(next)}
+						scope="application"
+						profileDesign={profile}
+						applicationOverrides={applicationOverrides}
+					/>
+				) : null}
+				<PaperToolbar
+					zoom={zoom}
+					onZoom={setZoom}
+					paperSize={design.paperSize}
+					onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
+				/>
+			</div>
+			<AtsChip report={ats} template={design.template} />
 			<ResumePaper
 				document={paged}
 				design={design}
@@ -126,8 +176,13 @@ export function PreviewPane({
 			) : null}
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="m-0 text-[12px] text-[var(--ink-3)]">
-					Standard · {design.typography.face === "times" ? "Times" : "Arial"} ·{" "}
-					{design.typography.sizePt}pt
+					{TEMPLATE_LABEL[design.template]} ·{" "}
+					{design.typography.face === "times" ? "Times" : "Arial"} ·{" "}
+					{design.typography.sizePt}pt ·{" "}
+					{docxPageBreakLabel(design.typography.face)}
+					{design.template === "sidebar"
+						? " Word uses a borderless table — parsers often scramble the record."
+						: ""}
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button
