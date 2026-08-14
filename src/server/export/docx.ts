@@ -40,9 +40,17 @@ export async function renderDocx(doc: ResumeDocument): Promise<Uint8Array> {
 		}),
 		new Paragraph({
 			children: runs(contactLine(doc), { size: 18, font }),
-			spacing: { after: 240 },
+			spacing: { after: doc.summary ? 80 : 240 },
 		}),
 	];
+	if (doc.summary) {
+		children.push(
+			new Paragraph({
+				children: runs(doc.summary, { size: 20, font }),
+				spacing: { after: 240 },
+			}),
+		);
+	}
 
 	const heading = (label: string) => {
 		children.push(

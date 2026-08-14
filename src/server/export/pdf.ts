@@ -100,6 +100,7 @@ export async function renderPdf(doc: ResumeDocument): Promise<Uint8Array> {
 	write(doc.headline, { size: 11, color: mute, gap: 16 });
 	const contact = contactLine(doc);
 	if (contact) write(contact, { size: 9, color: mute, gap: 16 });
+	if (doc.summary) write(doc.summary, { size: 10, gap: 16 });
 
 	if (doc.experience.length > 0) {
 		heading("Experience");

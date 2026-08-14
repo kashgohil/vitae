@@ -34,6 +34,9 @@ export function ResumePaper({
 			<p className="mt-0 mb-3 text-[0.78rem] text-[#5b6a68]">
 				{contactLine(document)}
 			</p>
+			{document.summary ? (
+				<p className="mt-0 mb-3 text-[0.92rem]">{document.summary}</p>
+			) : null}
 
 			{document.experience.length > 0 ? (
 				<section>
