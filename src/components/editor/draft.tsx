@@ -74,7 +74,7 @@ export function DraftPanel({
 			<p className="island-kicker">Tailored draft</p>
 			<p className="mt-2 mb-4 text-sm text-[var(--ink-2)]">
 				Compiled from the brief. Edits are rejected if they add numbers, tools,
-				or posting language the bank does not support.
+				or posting language your profile does not support.
 			</p>
 			<div className="mb-4 flex flex-wrap items-center gap-2">
 				<button
@@ -97,7 +97,7 @@ export function DraftPanel({
 						checked={rewrite}
 						onChange={(event) => setRewrite(event.target.checked)}
 					/>
-					Constrained rewrite
+					Tighten wording
 				</label>
 				<Button
 					size="sm"
@@ -215,7 +215,7 @@ export function DraftPanel({
 								}
 							}}
 						>
-							{draft.ready ? "Unmark ready" : "Mark ready"}
+							{draft.ready ? "Remove approval" : "Approve for export"}
 						</Button>
 						<Button
 							size="sm"

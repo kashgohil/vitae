@@ -166,7 +166,7 @@ export function ExperienceList({ bank }: { bank: Bank | null }) {
 		<section className="island-shell rounded-2xl p-5">
 			<p className="island-kicker">Experience</p>
 			<p className="mt-2 mb-4 text-sm text-[var(--ink-2)]">
-				Dates are YYYY-MM. Evidence you add here is attested and confirmed.
+				Dates are YYYY-MM. Facts you add here are attested and confirmed.
 			</p>
 
 			<div className="grid gap-6">
@@ -237,7 +237,7 @@ export function ExperienceList({ bank }: { bank: Bank | null }) {
 									defaultValue={role.location}
 								/>
 								<NativeSelect
-									label="Register"
+									label="Company size"
 									name="register"
 									defaultValue={role.register}
 								>
@@ -255,7 +255,7 @@ export function ExperienceList({ bank }: { bank: Bank | null }) {
 									size="sm"
 									variant="ghost"
 									onClick={async () => {
-										if (!confirm("Delete this role and its evidence?")) return;
+										if (!confirm("Delete this role and its facts?")) return;
 										await removeRole({ data: { id: role.id } });
 										await refresh();
 									}}
@@ -529,7 +529,7 @@ export function ExperienceList({ bank }: { bank: Bank | null }) {
 						/>
 						<TextField label="Location" name="location" />
 						<NativeSelect
-							label="Register"
+							label="Company size"
 							name="register"
 							defaultValue="startup"
 						>

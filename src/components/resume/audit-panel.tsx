@@ -18,7 +18,7 @@ export function AuditPanel({
 					/>
 					<Check
 						ok={checklist.slopClear}
-						label="No blocking slop (verbs, JD mirror)"
+						label="No blocking language flags (verbs, JD mirror)"
 					/>
 					<Check
 						ok={checklist.requiredGaps.length === 0 || checklist.gapsReviewed}
@@ -32,7 +32,7 @@ export function AuditPanel({
 						ok={checklist.talkingPointsComplete}
 						label="Talking points on every line"
 					/>
-					<Check ok={checklist.canExport} label="Clear to mark ready" />
+					<Check ok={checklist.canExport} label="Clear to approve for export" />
 				</ul>
 			</div>
 			<div className="rounded-lg border border-[var(--hairline)] p-3">
@@ -58,7 +58,7 @@ export function AuditPanel({
 			</div>
 			{audit.slop.fingerprints.length > 0 ? (
 				<div className="rounded-lg border border-[var(--hairline)] p-3">
-					<p className="field-label mb-2">Slop</p>
+					<p className="field-label mb-2">Language flags</p>
 					<ul className="mt-0 mb-0 pl-5">
 						{audit.slop.fingerprints.map((item) => (
 							<li key={`${item.kind}-${item.detail}`}>

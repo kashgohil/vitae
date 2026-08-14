@@ -4,7 +4,7 @@ export function ParsePanel({ report }: { report: ParseHealth | null }) {
 	if (!report) {
 		return (
 			<div className="island-shell mt-4 rounded-xl p-4 text-sm text-[var(--ink-2)]">
-				Export or run a parse check to see the structured record a parser would
+				Export or run an ATS check to see the structured record a parser would
 				store.
 			</div>
 		);
@@ -12,7 +12,7 @@ export function ParsePanel({ report }: { report: ParseHealth | null }) {
 
 	return (
 		<div className="island-shell mt-4 rounded-xl p-4">
-			<p className="island-kicker">Parse health</p>
+			<p className="island-kicker">ATS check</p>
 			<p className="mt-2 mb-3 text-sm">
 				{report.ok
 					? "Fields extracted cleanly."
