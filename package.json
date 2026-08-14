@@ -13,6 +13,8 @@
     "format": "bun --bun biome format",
     "lint": "bun --bun biome lint",
     "check": "bun --bun biome check",
+    "test": "bun test src && bun scripts/generate-metrics.ts --check",
+    "metrics": "bun scripts/generate-metrics.ts",
     "db:generate": "bun --bun drizzle-kit generate",
     "db:migrate": "bun --bun drizzle-kit migrate",
     "db:push": "bun --bun drizzle-kit push",
