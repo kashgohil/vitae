@@ -407,9 +407,18 @@ pre code {
   }
 }
 
-/* Buttons that share an edge, the way a machine's mode switches do. */
+/*
+ * Buttons that share an edge, the way a machine's mode switches do. A segment
+ * group is one machine part, so every member is raised (or recessed when it is
+ * the one selected) -- put a floating control in here and its offset shadow
+ * lands on the neighbour it abuts. Anything that floats needs its own gap.
+ */
 .segmented {
   display: inline-flex;
+}
+
+.segmented > .floating {
+  box-shadow: var(--bevel);
 }
 
 .segmented > * + * {

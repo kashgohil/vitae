@@ -178,7 +178,9 @@ export function PreviewPane({
 				/>
 			) : null}
 			<DocxExportNote design={design} onChange={(next) => void commit(next)} />
-			<div className="segmented ml-auto">
+			{/* Not segmented: these two do not share a depth device, and a floating
+			    button's shadow lands on whatever it shares an edge with. */}
+			<div className="ml-auto flex items-center gap-2">
 				<Button
 					size="sm"
 					disabled={Boolean(busy) || !bank}
