@@ -1,9 +1,6 @@
 import { MAX_SKILLS_USED_PER_ROLE } from "./constants/slop";
-import type {
-	ResumeBullet,
-	ResumeDocument,
-	ResumeTemplate,
-} from "./schema/document";
+import { defaultDesign, type ResumeDesign } from "./schema/design";
+import type { ResumeBullet, ResumeDocument } from "./schema/document";
 import type { Evidence } from "./schema/evidence";
 import type { StrategyBrief } from "./schema/job";
 import type { Education, Profile, ProfileSkill, Role } from "./schema/profile";
@@ -115,11 +112,11 @@ function toRoleBlock(
 function finishDocument(
 	bank: Bank,
 	experience: ResumeDocument["experience"],
-	template: ResumeTemplate,
+	design: ResumeDesign,
 	opts: { headline: string; summary?: string; skills?: string[] },
 ): ResumeDocument {
 	return {
-		template,
+		design,
 		headline: opts.headline,
 		summary: opts.summary,
 		contact: {
@@ -159,13 +156,13 @@ function finishDocument(
 
 export function compileDocument(
 	bank: Bank,
-	template: ResumeTemplate,
+	design: ResumeDesign = defaultDesign(),
 ): ResumeDocument {
 	const experience = [...bank.roles].sort(byStartDateDesc).map((role) => {
 		const confirmed = role.evidence.filter((item) => item.confirmed);
 		return toRoleBlock(role, confirmed);
 	});
-	return finishDocument(bank, experience, template, {
+	return finishDocument(bank, experience, design, {
 		headline: bank.profile.headline?.trim() || bank.profile.fullName,
 	});
 }
@@ -173,7 +170,7 @@ export function compileDocument(
 export function compileForBrief(
 	bank: Bank,
 	brief: StrategyBrief,
-	template: ResumeTemplate,
+	design: ResumeDesign = defaultDesign(),
 ): ResumeDocument {
 	const lead = new Set(brief.leadEvidenceIds);
 	const firstBulletTerms = brief.keywordPlan
@@ -228,7 +225,7 @@ export function compileForBrief(
 		]),
 	].filter((skill) => ![...omit].some((item) => skillsMatch(skill, item)));
 
-	return finishDocument(bank, experience, template, {
+	return finishDocument(bank, experience, design, {
 		headline: brief.titleStrategy.targetTitle,
 		summary: brief.positioning,
 		skills,

@@ -1,8 +1,7 @@
 import { z } from "zod";
 import { yearMonthSchema } from "./dates";
+import { defaultDesign, resumeDesignSchema } from "./design";
 import { certificationSchema, contactSchema, educationSchema } from "./profile";
-
-export const resumeTemplateSchema = z.enum(["serif", "sans"]);
 
 /** A compiled line. No citation, no bullet. */
 export const resumeBulletSchema = z.object({
@@ -24,7 +23,7 @@ export const resumeRoleBlockSchema = z.object({
 });
 
 export const resumeDocumentSchema = z.object({
-	template: resumeTemplateSchema,
+	design: resumeDesignSchema,
 	headline: z.string().min(1),
 	summary: z.string().optional(),
 	contact: contactSchema,
@@ -34,7 +33,24 @@ export const resumeDocumentSchema = z.object({
 	skills: z.array(z.string().min(1)),
 });
 
-export type ResumeTemplate = z.infer<typeof resumeTemplateSchema>;
+const legacyDocumentSchema = resumeDocumentSchema
+	.omit({ design: true })
+	.extend({
+		template: z.enum(["serif", "sans"]),
+	});
+
 export type ResumeBullet = z.infer<typeof resumeBulletSchema>;
 export type ResumeRoleBlock = z.infer<typeof resumeRoleBlockSchema>;
 export type ResumeDocument = z.infer<typeof resumeDocumentSchema>;
+
+export function coerceResumeDocument(raw: unknown): ResumeDocument {
+	const legacy = legacyDocumentSchema.safeParse(raw);
+	if (legacy.success) {
+		const { template, ...rest } = legacy.data;
+		return {
+			...rest,
+			design: defaultDesign(template === "serif" ? "times" : "arial"),
+		};
+	}
+	return resumeDocumentSchema.parse(raw);
+}

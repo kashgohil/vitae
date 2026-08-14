@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { yearMonthSchema } from "./dates";
+import { resumeDesignSchema } from "./design";
 import { companyRegisterSchema } from "./evidence";
 
 export const profileLinkSchema = z.object({
@@ -66,6 +67,7 @@ export const profileSkillSchema = z.object({
 export const profileSchema = contactSchema.extend({
 	id: z.string().min(1),
 	userId: z.string().min(1),
+	design: resumeDesignSchema,
 });
 
 export type ProfileLink = z.infer<typeof profileLinkSchema>;
