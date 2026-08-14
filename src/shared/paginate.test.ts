@@ -161,6 +161,11 @@ function assertNoStrandedBulletLines(doc: ResumeDocument) {
 	}
 }
 
+/** Every run is drawn with its baseline `sizePt` below its y. */
+function baselineOf(block: { y: number; sizePt: number }) {
+	return block.y + block.sizePt;
+}
+
 describe("metrics", () => {
 	test("Times and Arial widths match Standard-14 AFM", () => {
 		expect(BUNDLED_METRICS.times.regular.widths["65"]).toBe(722);
@@ -333,6 +338,54 @@ describe("templates", () => {
 			expect(text).toContain("2010-01");
 			expect(text).toContain("Rust");
 		}
+	});
+
+	test("no template stacks a line on top of the one above it", () => {
+		const doc = fixtureDocument({ roles: 3, bullets: 3, bulletWords: 20 });
+		for (const template of TEMPLATE_ORDER) {
+			const design = applyTemplate(doc.design, template);
+			const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+			for (const page of result.pages) {
+				const columns = new Map<number, typeof page.blocks>();
+				for (const block of page.blocks) {
+					if (block.kind === "rect" || block.kind === "rule") continue;
+					const column = columns.get(block.x) ?? [];
+					column.push(block);
+					columns.set(block.x, column);
+				}
+				for (const column of columns.values()) {
+					const sorted = [...column].sort((a, b) => a.y - b.y);
+					for (let i = 1; i < sorted.length; i++) {
+						const above = sorted[i - 1];
+						const below = sorted[i];
+						if (!above || !below) continue;
+						expect(below.y).toBeGreaterThanOrEqual(baselineOf(above));
+					}
+				}
+			}
+		}
+	});
+
+	test("a section rule hangs below its heading, never through it", () => {
+		const doc = fixtureDocument({ roles: 2, bullets: 2, bulletWords: 16 });
+		let seen = 0;
+		for (const template of TEMPLATE_ORDER) {
+			const design = applyTemplate(doc.design, template);
+			const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+			for (const page of result.pages) {
+				page.blocks.forEach((block, index) => {
+					if (block.kind !== "rule") return;
+					const heading = page.blocks
+						.slice(0, index)
+						.reverse()
+						.find((item) => item.kind === "text");
+					if (!heading) return;
+					seen += 1;
+					expect(block.y).toBeGreaterThan(baselineOf(heading));
+				});
+			}
+		}
+		expect(seen).toBeGreaterThan(0);
 	});
 
 	test("sidebar places rail sections on a second x origin", () => {

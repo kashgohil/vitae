@@ -336,6 +336,21 @@ function metricsFor(engine: Engine, weight: 400 | 600): FaceMetrics {
 	return weight === 600 ? engine.pair.bold : engine.pair.regular;
 }
 
+/**
+ * The renderer draws a run's baseline `sizePt` below its y, so a line has to
+ * advance past its own size or the next run lands on top of it. Matches the
+ * tightest leading, which keeps body copy untouched and only lifts the runs
+ * whose spacing a dense template had squeezed under their own type.
+ */
+const MIN_ADVANCE = LEADING_RATIO.tight;
+
+/** Where a section rule sits under its heading, as a share of the heading size. */
+const RULE_DROP = 1.32;
+
+function lineGap(sizePt: number, gap: number): number {
+	return Math.max(gap, sizePt * MIN_ADVANCE);
+}
+
 function makeRun(
 	engine: Engine,
 	text: string,
@@ -355,13 +370,14 @@ function makeRun(
 	const weight = opts.weight ?? 400;
 	const maxWidth = opts.maxWidth ?? engine.maxWidth;
 	const lines = wrapText(text, metricsFor(engine, weight), opts.size, maxWidth);
+	const gap = lineGap(opts.size, opts.gap);
 	return lines.map((line) => ({
 		kind: opts.kind ?? "text",
 		text: line,
 		sizePt: opts.size,
 		weight,
 		color: opts.color ?? "ink",
-		gap: opts.gap,
+		gap,
 		sourceId: opts.sourceId,
 		face: engine.face,
 		offsetX: opts.offsetX,
@@ -388,13 +404,15 @@ function headingRuns(engine: Engine, label: string): Run[] {
 			gap: space(engine, 10 * engine.k),
 			face: engine.face,
 		},
+		// The rule lands where this run ends, so the label has to clear its own
+		// descender first — density never squeezes the rule up into the type.
 		...makeRun(engine, title, {
 			size,
 			weight: 600,
-			gap: space(
-				engine,
-				engine.spec.rule === "none" ? 8 * engine.k : 6 * engine.k,
-			),
+			gap:
+				engine.spec.rule === "none"
+					? space(engine, 8 * engine.k)
+					: size * RULE_DROP,
 		}),
 	];
 	if (engine.spec.rule !== "none") {
@@ -466,15 +484,18 @@ function pairTitleAndDate(
 		width: dateWidth,
 		advance: false,
 	};
+	const tailGap = space(engine, 12 * engine.k);
 	const first = titles[0];
 	if (!first) {
-		return [{ ...dateRun, advance: true, gap: space(engine, 12 * engine.k) }];
+		return [
+			{ ...dateRun, advance: true, gap: lineGap(opts.metaSize, tailGap) },
+		];
 	}
 	const rowGap = first.gap;
 	first.advance = false;
 	const rest = titles.slice(1);
 	const last = rest.at(-1);
-	if (last) last.gap = space(engine, 12 * engine.k);
+	if (last) last.gap = lineGap(opts.titleSize, tailGap);
 	return [
 		first,
 		dateRun,
@@ -483,7 +504,7 @@ function pairTitleAndDate(
 			sizePt: 0,
 			weight: 400,
 			color: "ink",
-			gap: rest.length > 0 ? rowGap : space(engine, 12 * engine.k),
+			gap: rest.length > 0 ? rowGap : lineGap(opts.titleSize, tailGap),
 			face: engine.face,
 		},
 		...rest,
@@ -597,9 +618,11 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 			const rest = names.slice(1);
 			if (first) first.advance = false;
 			const lastRest = rest.at(-1);
-			if (lastRest) {
-				lastRest.gap = doc.headline ? space(engine, 12 * engine.k) : after;
-			}
+			const nameTail = lineGap(
+				nameSize,
+				doc.headline ? space(engine, 12 * engine.k) : after,
+			);
+			if (lastRest) lastRest.gap = nameTail;
 			header.push(
 				...(first ? [first] : []),
 				{
@@ -620,11 +643,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 					sizePt: 0,
 					weight: 400,
 					color: "ink",
-					gap: lastRest
-						? (first?.gap ?? after)
-						: doc.headline
-							? space(engine, 12 * engine.k)
-							: after,
+					gap: lastRest ? (first?.gap ?? after) : nameTail,
 					face: engine.face,
 				},
 				...rest,
@@ -705,7 +724,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 			);
 		}
 		const last = content.at(-1);
-		if (last) last.gap = last.sizePt || 12;
+		if (last) last.gap = lineGap(last.sizePt, last.sizePt || 12);
 		const bandHeight = padY + sumGaps(content) + padY;
 		const runs: Run[] = [
 			{
