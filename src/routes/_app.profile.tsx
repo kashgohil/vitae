@@ -14,9 +14,9 @@ import { exportResumeFn, getBankFn, parseExportFn } from "#/server/functions";
 import type { ParseHealth, ResumeTemplate } from "#/shared";
 import { compileDocument } from "#/shared/compile";
 
-export const Route = createFileRoute("/app/")({
+export const Route = createFileRoute("/_app/profile")({
 	loader: () => getBankFn(),
-	component: BankPage,
+	component: ProfilePage,
 });
 
 function downloadBase64(filename: string, mime: string, base64: string) {
@@ -30,7 +30,7 @@ function downloadBase64(filename: string, mime: string, base64: string) {
 	URL.revokeObjectURL(url);
 }
 
-function BankPage() {
+function ProfilePage() {
 	const { bank } = Route.useLoaderData();
 	const exportResume = useServerFn(exportResumeFn);
 	const parseExport = useServerFn(parseExportFn);
@@ -60,10 +60,9 @@ function BankPage() {
 		<main className="page-wrap editor-layout">
 			<div className="grid gap-4">
 				<div>
-					<p className="island-kicker">Evidence bank</p>
-					<h1 className="display-title mt-2 mb-1 text-3xl">Write the facts</h1>
+					<h1 className="display-title mt-2 mb-1 text-3xl">Your profile</h1>
 					<p className="mt-0 max-w-xl text-[var(--ink-2)]">
-						Nothing is invented. Confirmed evidence becomes the page. Dates stay
+						Nothing is invented. Confirmed facts become the page. Dates stay
 						YYYY-MM so parsers can calculate tenure.
 					</p>
 				</div>
@@ -126,7 +125,7 @@ function BankPage() {
 								}
 							}}
 						>
-							{busy === "parse" ? "Reading…" : "Parse check"}
+							{busy === "parse" ? "Reading…" : "ATS check"}
 						</Button>
 					</div>
 					{error ? (

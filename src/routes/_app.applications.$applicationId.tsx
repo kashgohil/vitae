@@ -13,19 +13,19 @@ import {
 	saveBriefFn,
 } from "#/server/functions";
 
-export const Route = createFileRoute("/app/jobs/$jobId")({
+export const Route = createFileRoute("/_app/applications/$applicationId")({
 	loader: async ({ params }) => {
 		const [job, bankState, draft] = await Promise.all([
-			getJobFn({ data: { id: params.jobId } }),
+			getJobFn({ data: { id: params.applicationId } }),
 			getBankFn(),
-			getDraftFn({ data: { jobId: params.jobId } }),
+			getDraftFn({ data: { jobId: params.applicationId } }),
 		]);
 		return { job, bank: bankState.bank, draft };
 	},
-	component: JobPage,
+	component: ApplicationPage,
 });
 
-function JobPage() {
+function ApplicationPage() {
 	const { job, bank, draft } = Route.useLoaderData();
 	const saveBrief = useServerFn(saveBriefFn);
 	const approveBrief = useServerFn(approveBriefFn);
@@ -42,8 +42,8 @@ function JobPage() {
 	return (
 		<main className="page-wrap py-10">
 			<p className="mb-3 text-sm">
-				<Link to="/app/jobs" className="text-[var(--ink-2)]">
-					← Jobs
+				<Link to="/applications" className="text-[var(--ink-2)]">
+					← Applications
 				</Link>
 			</p>
 			<p className="island-kicker">Strategy brief</p>
@@ -147,7 +147,7 @@ function JobPage() {
 											await router.invalidate();
 										}}
 									>
-										Rebuild from bank
+										Rebuild from profile
 									</Button>
 									<Button
 										type="button"
@@ -175,10 +175,10 @@ function JobPage() {
 									</p>
 								</div>
 								<div>
-									<p className="field-label">Lead with this evidence</p>
+									<p className="field-label">Lead with these facts</p>
 									{brief.leadEvidenceIds.length === 0 ? (
 										<p className="m-0 text-[var(--ink-2)]">
-											No confirmed evidence matches yet. Add facts in the bank.
+											No confirmed facts match yet. Add facts in your profile.
 										</p>
 									) : (
 										<ul className="mt-1 mb-0 pl-5">
@@ -222,7 +222,7 @@ function JobPage() {
 					<section className="island-shell rounded-2xl p-5">
 						<p className="island-kicker">Gaps</p>
 						<p className="mt-2 mb-3 text-sm text-[var(--ink-2)]">
-							These are missing from the bank. They will not be invented.
+							These are missing from your profile. They will not be invented.
 						</p>
 						{brief && brief.gaps.length > 0 ? (
 							<ul className="m-0 grid gap-2 p-0">

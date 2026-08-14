@@ -9,14 +9,20 @@ import { useState } from "react";
 
 import { AreaField, FormActions } from "#/components/field";
 import { Button } from "#/components/ui/button";
+import {
+	Empty,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "#/components/ui/empty";
 import { createJobFn, deleteJobFn, listJobsFn } from "#/server/functions";
 
-export const Route = createFileRoute("/app/jobs")({
+export const Route = createFileRoute("/_app/applications/")({
 	loader: () => listJobsFn(),
-	component: JobsPage,
+	component: ApplicationsPage,
 });
 
-function JobsPage() {
+function ApplicationsPage() {
 	const jobs = Route.useLoaderData();
 	const createJob = useServerFn(createJobFn);
 	const removeJob = useServerFn(deleteJobFn);
@@ -27,11 +33,10 @@ function JobsPage() {
 
 	return (
 		<main className="page-wrap py-10">
-			<p className="island-kicker">Strategy</p>
-			<h1 className="display-title mt-2 mb-2 text-3xl">Target a job</h1>
+			<h1 className="display-title mt-2 mb-2 text-3xl">Applications</h1>
 			<p className="mt-0 mb-6 max-w-xl text-[var(--ink-2)]">
 				Paste a posting. Vitae extracts the requirements and writes a brief from
-				evidence you already attested. Missing skills stay gaps.
+				facts you already attested. Missing skills stay gaps.
 			</p>
 
 			<section className="island-shell mb-8 rounded-2xl p-5">
@@ -47,8 +52,8 @@ function JobsPage() {
 							setError(null);
 							const job = await createJob({ data: { rawJd } });
 							await navigate({
-								to: "/app/jobs/$jobId",
-								params: { jobId: job.id },
+								to: "/applications/$applicationId",
+								params: { applicationId: job.id },
 							});
 						} catch (cause) {
 							setError(
@@ -74,9 +79,16 @@ function JobsPage() {
 			</section>
 
 			<section>
-				<p className="island-kicker mb-3">Saved postings</p>
+				<p className="island-kicker mb-3">Your applications</p>
 				{jobs.length === 0 ? (
-					<p className="text-sm text-[var(--ink-2)]">None yet.</p>
+					<Empty className="border border-dashed border-[var(--hairline)]">
+						<EmptyHeader>
+							<EmptyTitle>No applications yet</EmptyTitle>
+							<EmptyDescription>
+								Paste a posting above to start one.
+							</EmptyDescription>
+						</EmptyHeader>
+					</Empty>
 				) : (
 					<ul className="grid gap-3 p-0">
 						{jobs.map((job) => (
@@ -100,7 +112,10 @@ function JobsPage() {
 										variant="secondary"
 										className="btn-press"
 									>
-										<Link to="/app/jobs/$jobId" params={{ jobId: job.id }}>
+										<Link
+											to="/applications/$applicationId"
+											params={{ applicationId: job.id }}
+										>
 											Open
 										</Link>
 									</Button>
