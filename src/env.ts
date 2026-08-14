@@ -40,6 +40,7 @@ export const env = createEnv({
 		BETTER_AUTH_SECRET: z.string().min(16),
 		BETTER_AUTH_URL: z.string().url(),
 		OPENROUTER_API_KEY: z.string().min(1).optional(),
+		OPENROUTER_MODEL: z.string().min(1).optional(),
 	},
 
 	clientPrefix: "VITE_",
@@ -54,6 +55,7 @@ export const env = createEnv({
 		BETTER_AUTH_SECRET: read("BETTER_AUTH_SECRET"),
 		BETTER_AUTH_URL: read("BETTER_AUTH_URL"),
 		OPENROUTER_API_KEY: read("OPENROUTER_API_KEY"),
+		OPENROUTER_MODEL: read("OPENROUTER_MODEL"),
 		VITE_APP_TITLE: import.meta.env.VITE_APP_TITLE,
 	},
 
