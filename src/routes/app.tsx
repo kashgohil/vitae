@@ -36,6 +36,13 @@ function AppLayout() {
 				>
 					Jobs
 				</Link>
+				<Link
+					to="/app/import"
+					className="nav-link"
+					activeProps={{ className: "nav-link is-active" }}
+				>
+					Import
+				</Link>
 			</div>
 			<Outlet />
 		</div>

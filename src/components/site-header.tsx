@@ -26,6 +26,9 @@ export function SiteHeader() {
 							<Link to="/app/jobs" className="nav-link text-sm">
 								Jobs
 							</Link>
+							<Link to="/app/import" className="nav-link text-sm">
+								Import
+							</Link>
 							<span className="hidden text-sm text-[var(--sea-ink-soft)] sm:inline">
 								{session.user.email}
 							</span>

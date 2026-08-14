@@ -2,21 +2,29 @@ import { useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
+import { AuditPanel } from "#/components/resume/audit-panel";
 import { ResumePaper } from "#/components/resume/paper";
 import { Button } from "#/components/ui/button";
 import {
+	acknowledgeGapsFn,
 	compileDraftFn,
 	exportDraftFn,
 	markDraftReadyFn,
 	updateDraftBulletFn,
 } from "#/server/functions";
-import type { ResumeDocument, ResumeTemplate, SlopReport } from "#/shared";
+import type {
+	Audit,
+	ReadyChecklist,
+	ResumeDocument,
+	ResumeTemplate,
+} from "#/shared";
 
 type Draft = {
 	id: string;
 	document: ResumeDocument;
 	ready: boolean;
-	slop: SlopReport;
+	audit: Audit;
+	checklist: ReadyChecklist;
 };
 
 function downloadBase64(filename: string, mime: string, base64: string) {
@@ -43,6 +51,7 @@ export function DraftPanel({
 	const updateBullet = useServerFn(updateDraftBulletFn);
 	const markReady = useServerFn(markDraftReadyFn);
 	const exportDraft = useServerFn(exportDraftFn);
+	const acknowledgeGaps = useServerFn(acknowledgeGapsFn);
 	const router = useRouter();
 	const [template, setTemplate] = useState<ResumeTemplate>("serif");
 	const [rewrite, setRewrite] = useState(false);
@@ -117,7 +126,20 @@ export function DraftPanel({
 
 			{draft ? (
 				<div className="grid gap-4">
-					<SlopList slop={draft.slop} />
+					<AuditPanel audit={draft.audit} checklist={draft.checklist} />
+					{draft.checklist.requiredGaps.length > 0 &&
+					!draft.checklist.gapsReviewed ? (
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={async () => {
+								await acknowledgeGaps({ data: { versionId: draft.id } });
+								await router.invalidate();
+							}}
+						>
+							I will not fake these required gaps
+						</Button>
+					) : null}
 					{draft.document.experience.map((role) => (
 						<div key={role.roleId} className="grid gap-3">
 							<p className="m-0 text-sm font-medium">
@@ -176,12 +198,21 @@ export function DraftPanel({
 						<Button
 							size="sm"
 							className="btn-press"
-							disabled={Boolean(busy)}
+							disabled={
+								Boolean(busy) || (!draft.ready && !draft.checklist.canExport)
+							}
 							onClick={async () => {
-								await markReady({
-									data: { versionId: draft.id, ready: !draft.ready },
-								});
-								await router.invalidate();
+								try {
+									setError(null);
+									await markReady({
+										data: { versionId: draft.id, ready: !draft.ready },
+									});
+									await router.invalidate();
+								} catch (cause) {
+									setError(
+										cause instanceof Error ? cause.message : "Not ready.",
+									);
+								}
 							}}
 						>
 							{draft.ready ? "Unmark ready" : "Mark ready"}
@@ -237,31 +268,5 @@ export function DraftPanel({
 			) : null}
 			{error ? <p className="mt-3 text-sm text-[#8a3d32]">{error}</p> : null}
 		</section>
-	);
-}
-
-function SlopList({ slop }: { slop: SlopReport }) {
-	if (
-		slop.fingerprints.length === 0 &&
-		slop.missingTalkingPoints.length === 0
-	) {
-		return <p className="m-0 text-sm">No slop fingerprints on this draft.</p>;
-	}
-	return (
-		<div className="rounded-lg border border-[var(--line)] p-3 text-sm">
-			<p className="field-label mb-2">Slop / JD overlap</p>
-			<ul className="mt-0 mb-0 pl-5">
-				{slop.fingerprints.map((item) => (
-					<li key={`${item.kind}-${item.detail}`}>
-						{item.kind}: {item.detail}
-					</li>
-				))}
-				{slop.missingTalkingPoints.length > 0 ? (
-					<li>
-						{slop.missingTalkingPoints.length} line(s) missing a talking point.
-					</li>
-				) : null}
-			</ul>
-		</div>
 	);
 }
