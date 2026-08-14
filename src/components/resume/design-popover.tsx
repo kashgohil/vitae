@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { StatusChip } from "#/components/application/status-chip";
 import { TemplateThumb } from "#/components/resume/template-thumb";
@@ -49,17 +49,6 @@ export function DesignPopover({
 }) {
 	const [open, setOpen] = useState(false);
 	const [panel, setPanel] = useState<"design" | "typeface">("design");
-
-	useEffect(() => {
-		function onKey(event: KeyboardEvent) {
-			if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-				event.preventDefault();
-				setOpen((current) => !current);
-			}
-		}
-		window.addEventListener("keydown", onKey);
-		return () => window.removeEventListener("keydown", onKey);
-	}, []);
 
 	const spec = TEMPLATE_REGISTRY[design.template];
 	const visible = design.sections;
@@ -113,7 +102,6 @@ export function DesignPopover({
 			<PopoverTrigger asChild>
 				<Button type="button" size="sm" variant="secondary">
 					Design
-					<span className="text-[12px] text-[var(--ink-3)]">⌘K</span>
 				</Button>
 			</PopoverTrigger>
 			<PopoverContent

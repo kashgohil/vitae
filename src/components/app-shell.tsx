@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
+import { CommandPalette } from "#/components/command-palette";
 import { Button } from "#/components/ui/button";
 import {
 	DropdownMenu,
@@ -74,12 +75,19 @@ export function AppShell({ children }: { children: ReactNode }) {
 						</Link>
 					</nav>
 					<div className="ml-auto flex items-center gap-3">
-						<span
-							className="hidden text-[12px] text-[var(--ink-3)] sm:inline"
-							aria-hidden
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="hidden text-[12px] text-[var(--ink-2)] sm:inline-flex"
+							aria-label="Open command palette"
+							aria-keyshortcuts="Meta+K Control+K"
+							onClick={() => {
+								window.dispatchEvent(new Event("vitae:open-palette"));
+							}}
 						>
 							⌘K
-						</span>
+						</Button>
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
 								<Button
@@ -139,6 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 				</div>
 			</header>
 			{children}
+			<CommandPalette />
 		</div>
 	);
 }
