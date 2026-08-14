@@ -37,7 +37,7 @@ export const keywordPlanItemSchema = z.object({
 
 export const strategyBriefSchema = z.object({
 	positioning: z.string().min(1),
-	leadEvidenceIds: z.array(z.string().min(1)).min(1).max(5),
+	leadEvidenceIds: z.array(z.string().min(1)).max(5),
 	titleStrategy: z.object({
 		targetTitle: z.string().min(1),
 		placement: z.literal("headline"),
