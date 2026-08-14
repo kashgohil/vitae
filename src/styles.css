@@ -220,17 +220,6 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-a {
-  color: var(--ink);
-  text-decoration-color: var(--hairline-strong);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 2px;
-}
-
-a:hover {
-  color: var(--ink);
-}
-
 code {
   font-size: 0.9em;
   border: 1px solid var(--hairline);
@@ -345,7 +334,9 @@ pre code {
 
 .rail-note {
   margin: 0;
-  padding: 0 12px;
+  /* Inline only -- a padding shorthand here would beat a pt-* utility at the
+     call site, since this rule is unlayered and utilities are not. */
+  padding-inline: 12px;
   color: var(--ink-2);
   font-size: 12px;
   line-height: 1.5;
@@ -827,6 +818,18 @@ pre code {
   body {
     background: var(--ground);
     color: var(--ink);
+  }
+
+  /*
+   * Layered deliberately. Unlayered rules beat every Tailwind utility, so an
+   * anchor styled here would win over text-* at the call site -- which is how
+   * a link inside a solid-ink button ends up painting ink on ink.
+   */
+  a {
+    color: var(--ink);
+    text-decoration-color: var(--hairline-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
   }
 
   :focus-visible {
