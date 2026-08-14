@@ -10,6 +10,7 @@ import {
 	EmptyHeader,
 	EmptyTitle,
 } from "#/components/ui/empty";
+import { useCompileStatus } from "#/hooks/use-compile-status";
 import { compileDraftFn } from "#/server/functions";
 import type { Audit, ReadyChecklist, ResumeDocument } from "#/shared";
 import type { Bank } from "#/shared/compile";
@@ -40,6 +41,7 @@ export function DraftSection({
 }) {
 	const compileDraft = useServerFn(compileDraftFn);
 	const refresh = useRefresh();
+	const { setCompiling } = useCompileStatus();
 	const [rewrite, setRewrite] = useState(false);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -92,6 +94,7 @@ export function DraftSection({
 						onClick={async () => {
 							try {
 								setBusy(true);
+								setCompiling(true);
 								setError(null);
 								await compileDraft({
 									data: { jobId, design, rewrite },
@@ -103,6 +106,7 @@ export function DraftSection({
 								);
 							} finally {
 								setBusy(false);
+								setCompiling(false);
 							}
 						}}
 					>

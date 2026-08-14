@@ -126,7 +126,7 @@ export function FactRow({ item }: { item: Evidence }) {
 		<article
 			id={`fact-${item.id}`}
 			className={cn(
-				"rounded-[10px] border p-3",
+				"status-fade rounded-[10px] border p-3",
 				draft.confirmed
 					? "border-[var(--hairline)]"
 					: "border-[var(--warn)] bg-[var(--warn-wash)]",
@@ -135,7 +135,7 @@ export function FactRow({ item }: { item: Evidence }) {
 			<div className="flex items-start gap-3">
 				<span
 					className={cn(
-						"mt-1 text-[13px]",
+						"status-fade mt-1 text-[13px]",
 						draft.confirmed ? "text-[var(--ok)]" : "text-[var(--warn)]",
 					)}
 					aria-hidden

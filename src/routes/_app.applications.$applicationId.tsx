@@ -13,6 +13,7 @@ import { SectionRail } from "#/components/application/section-rail";
 import { usePreviewMode } from "#/components/resume/preview-chrome";
 import { Button } from "#/components/ui/button";
 import { SaveStatusProvider } from "#/hooks/use-autosave";
+import { CompileStatusProvider } from "#/hooks/use-compile-status";
 import { getBankFn, getDraftFn, getJobFn } from "#/server/functions";
 import { compileDocument } from "#/shared/compile";
 import { scoreJobFit } from "#/shared/fit";
@@ -50,68 +51,70 @@ function ApplicationPage() {
 
 	return (
 		<SaveStatusProvider>
-			<div className="application-workspace" data-preview={previewMode}>
-				<SectionRail
-					applicationId={job.id}
-					title={job.title}
-					company={job.company}
-					section={section}
-					jobProfile={job.jobProfile ?? null}
-					brief={brief}
-					approved={approved}
-					draft={draft}
-				/>
-				<main className="application-editor">
-					<div className="mb-4 flex justify-end">
-						<Button
-							type="button"
-							size="sm"
-							variant="secondary"
-							className="preview-toggle"
-							onClick={() =>
-								setPreviewMode((mode) =>
-									mode === "closed" ? "open" : "closed",
-								)
-							}
-							aria-expanded={previewMode !== "closed"}
-						>
-							{previewMode === "closed" ? "Preview" : "Hide preview"}
-						</Button>
-					</div>
-					{section === "requirements" ? (
-						<RequirementsSection jobProfile={job.jobProfile} fit={fit} />
-					) : section === "brief" ? (
-						<BriefSection
-							jobId={job.id}
-							brief={brief}
-							approved={approved}
-							bank={bank}
-						/>
-					) : section === "checks" ? (
-						<ChecksSection draft={draft} />
-					) : (
-						<DraftSection
-							jobId={job.id}
-							draft={draft}
-							approved={approved}
-							bank={bank}
-							rawJd={job.rawJd}
-						/>
-					)}
-				</main>
-				<aside className="application-preview">
-					<PreviewPane
-						document={draft?.document ?? null}
-						versionId={draft?.id}
-						jobId={job.id}
-						ready={Boolean(draft?.ready)}
-						checklist={draft?.checklist}
-						profileDesign={bank?.profile.design}
-						applicationOverrides={Boolean(job.design)}
-						fill={previewMode === "full"}
+			<CompileStatusProvider>
+				<div className="application-workspace" data-preview={previewMode}>
+					<SectionRail
+						applicationId={job.id}
+						title={job.title}
+						company={job.company}
+						section={section}
+						jobProfile={job.jobProfile ?? null}
+						brief={brief}
+						approved={approved}
+						draft={draft}
 					/>
-				</aside>
-			</div>
+					<main className="application-editor">
+						<div className="mb-4 flex justify-end">
+							<Button
+								type="button"
+								size="sm"
+								variant="secondary"
+								className="preview-toggle"
+								onClick={() =>
+									setPreviewMode((mode) =>
+										mode === "closed" ? "open" : "closed",
+									)
+								}
+								aria-expanded={previewMode !== "closed"}
+							>
+								{previewMode === "closed" ? "Preview" : "Hide preview"}
+							</Button>
+						</div>
+						{section === "requirements" ? (
+							<RequirementsSection jobProfile={job.jobProfile} fit={fit} />
+						) : section === "brief" ? (
+							<BriefSection
+								jobId={job.id}
+								brief={brief}
+								approved={approved}
+								bank={bank}
+							/>
+						) : section === "checks" ? (
+							<ChecksSection draft={draft} />
+						) : (
+							<DraftSection
+								jobId={job.id}
+								draft={draft}
+								approved={approved}
+								bank={bank}
+								rawJd={job.rawJd}
+							/>
+						)}
+					</main>
+					<aside className="application-preview">
+						<PreviewPane
+							document={draft?.document ?? null}
+							versionId={draft?.id}
+							jobId={job.id}
+							ready={Boolean(draft?.ready)}
+							checklist={draft?.checklist}
+							profileDesign={bank?.profile.design}
+							applicationOverrides={Boolean(job.design)}
+							fill={previewMode === "full"}
+						/>
+					</aside>
+				</div>
+			</CompileStatusProvider>
 		</SaveStatusProvider>
 	);
 }

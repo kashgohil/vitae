@@ -14,6 +14,7 @@ import {
 import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
+import { useCompileStatus } from "#/hooks/use-compile-status";
 import {
 	exportDraftFn,
 	parseExportFn,
@@ -53,6 +54,7 @@ export function PreviewPane({
 	const exportDraft = useServerFn(exportDraftFn);
 	const saveDesign = useServerFn(saveJobDesignFn);
 	const parseExport = useServerFn(parseExportFn);
+	const { compiling } = useCompileStatus();
 	const navigate = useNavigate();
 	const refresh = useRefresh();
 	const incoming = document?.design;
@@ -173,6 +175,7 @@ export function PreviewPane({
 				culprits={result?.fit.culprits}
 				focusedSourceId={focused}
 				fill={fill}
+				compiling={compiling}
 			/>
 			{paged && result ? (
 				<FitReport

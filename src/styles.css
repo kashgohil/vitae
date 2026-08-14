@@ -614,8 +614,97 @@ pre code {
   bottom: 6px;
 }
 
-.btn-press:active {
-  transform: scale(0.98);
+@keyframes vitae-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes vitae-toast-out {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@keyframes vitae-pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes vitae-pop-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+.status-fade {
+  transition:
+    color 200ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.paper-compiling {
+  opacity: 0.6;
+  transition: opacity 200ms ease;
+}
+
+.paper-stack {
+  transition: opacity 200ms ease;
+}
+
+[data-slot="popover-content"][data-state="open"],
+[data-slot="dropdown-menu-content"][data-state="open"],
+[data-slot="dropdown-menu-sub-content"][data-state="open"],
+[data-slot="select-content"][data-state="open"] {
+  animation: vitae-pop-in 120ms ease-out both;
+}
+
+[data-slot="popover-content"][data-state="closed"],
+[data-slot="dropdown-menu-content"][data-state="closed"],
+[data-slot="dropdown-menu-sub-content"][data-state="closed"],
+[data-slot="select-content"][data-state="closed"] {
+  animation: vitae-pop-out 120ms ease-out both;
+}
+
+[data-sonner-toast][data-mounted="true"]:not([data-removed="true"]) {
+  animation: vitae-toast-in 160ms ease-out both;
+}
+
+[data-sonner-toast][data-removed="true"] {
+  animation: vitae-toast-out 120ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 .cmdk-root {
@@ -641,6 +730,7 @@ pre code {
   border-radius: 10px;
   background: var(--raised);
   box-shadow: var(--shadow-1);
+  animation: vitae-pop-in 120ms ease-out both;
 }
 
 .cmdk-input {

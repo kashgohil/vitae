@@ -38,6 +38,7 @@ export function ResumePaper({
 	culprits = [],
 	focusedSourceId,
 	fill = false,
+	compiling = false,
 }: {
 	document: ResumeDocument | null;
 	design: ResumeDesign;
@@ -45,6 +46,7 @@ export function ResumePaper({
 	culprits?: string[];
 	focusedSourceId?: string | null;
 	fill?: boolean;
+	compiling?: boolean;
 }) {
 	const frame = useRef<HTMLDivElement>(null);
 	const [width, setWidth] = useState(0);
@@ -87,7 +89,8 @@ export function ResumePaper({
 	return (
 		<div
 			ref={frame}
-			className="paper-stack"
+			className={cn("paper-stack", compiling && "paper-compiling")}
+			aria-busy={compiling || undefined}
 			style={{ width: fill && zoom === "fit" ? "100%" : stackWidth }}
 		>
 			{result.pages.map((page, index) => (
