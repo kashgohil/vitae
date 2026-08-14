@@ -100,7 +100,9 @@ export function ResumePaper({
 		>
 			{result.pages.map((page, index) => (
 				<div key={page.index}>
-					{index > 0 ? <div className="paper-break">page break</div> : null}
+					{index > 0 ? (
+						<div className="paper-break">Page {index} ends</div>
+					) : null}
 					<div
 						className="paper-frame"
 						style={{

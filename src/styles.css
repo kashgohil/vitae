@@ -390,11 +390,13 @@ pre code {
   padding: 24px 24px 40px;
 }
 
+/* The sheet is white, so it needs a mat to read as a sheet rather than as more page. */
 .profile-preview,
 .application-preview {
   justify-self: end;
   width: max-content;
   max-width: 100%;
+  background: var(--chrome-2);
   border-left: 1px solid var(--hairline);
   padding: 16px;
   overflow: auto;
