@@ -28,7 +28,7 @@ function runs(
 }
 
 export async function renderDocx(doc: ResumeDocument): Promise<Uint8Array> {
-	const font = doc.template === "serif" ? serif : sans;
+	const font = doc.design.typography.face === "times" ? serif : sans;
 	const children: Paragraph[] = [
 		new Paragraph({
 			children: runs(doc.contact.fullName, { bold: true, size: 32, font }),

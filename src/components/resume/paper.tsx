@@ -2,13 +2,7 @@ import { cn } from "#/lib/utils";
 import type { ResumeDocument } from "#/shared";
 import { contactLine, formatYearMonthRange } from "#/shared/plain-text";
 
-export function ResumePaper({
-	document,
-	template,
-}: {
-	document: ResumeDocument | null;
-	template: ResumeDocument["template"];
-}) {
+export function ResumePaper({ document }: { document: ResumeDocument | null }) {
 	if (!document) {
 		return (
 			<div className="paper text-sm text-[#5b6a68]">
@@ -17,13 +11,10 @@ export function ResumePaper({
 		);
 	}
 
+	const times = document.design.typography.face === "times";
+
 	return (
-		<article
-			className={cn(
-				"paper",
-				template === "serif" ? "paper-serif" : "paper-sans",
-			)}
-		>
+		<article className={cn("paper", times ? "paper-serif" : "paper-sans")}>
 			<h1 className="m-0 text-[1.55rem] leading-none">
 				{document.contact.fullName}
 			</h1>

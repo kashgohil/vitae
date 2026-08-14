@@ -44,12 +44,12 @@ function wrap(
 
 export async function renderPdf(doc: ResumeDocument): Promise<Uint8Array> {
 	const pdf = await PDFDocument.create();
-	const serif = doc.template === "serif";
+	const times = doc.design.typography.face === "times";
 	const regular = await pdf.embedFont(
-		serif ? StandardFonts.TimesRoman : StandardFonts.Helvetica,
+		times ? StandardFonts.TimesRoman : StandardFonts.Helvetica,
 	);
 	const bold = await pdf.embedFont(
-		serif ? StandardFonts.TimesRomanBold : StandardFonts.HelveticaBold,
+		times ? StandardFonts.TimesRomanBold : StandardFonts.HelveticaBold,
 	);
 	const ink = rgb(0.09, 0.14, 0.16);
 	const mute = rgb(0.28, 0.34, 0.36);
