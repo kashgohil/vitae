@@ -71,6 +71,16 @@ export const auditSchema = z.object({
 	parse: parseHealthSchema,
 	fit: jobFitSchema,
 	slop: slopReportSchema,
+	gapsReviewed: z.boolean(),
+});
+
+export const readyChecklistSchema = z.object({
+	parseOk: z.boolean(),
+	slopClear: z.boolean(),
+	requiredGaps: z.array(z.string()),
+	gapsReviewed: z.boolean(),
+	talkingPointsComplete: z.boolean(),
+	canExport: z.boolean(),
 });
 
 export type ParseField = z.infer<typeof parseFieldSchema>;
@@ -80,3 +90,4 @@ export type JobFit = z.infer<typeof jobFitSchema>;
 export type SlopFingerprint = z.infer<typeof slopFingerprintSchema>;
 export type SlopReport = z.infer<typeof slopReportSchema>;
 export type Audit = z.infer<typeof auditSchema>;
+export type ReadyChecklist = z.infer<typeof readyChecklistSchema>;
