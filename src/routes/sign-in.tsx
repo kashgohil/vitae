@@ -70,9 +70,7 @@ function SignInPage() {
 									</AlertDescription>
 								</Alert>
 							) : null}
-							<Button type="submit" className="btn-press">
-								Sign in
-							</Button>
+							<Button type="submit">Sign in</Button>
 						</form>
 						<p className="mt-5 text-sm text-[var(--ink-2)]">
 							No account?{" "}

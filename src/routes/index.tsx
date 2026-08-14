@@ -25,15 +25,15 @@ function Home() {
 				</p>
 				<div className="mt-8 flex flex-wrap gap-3">
 					{session ? (
-						<Button asChild className="btn-press">
+						<Button asChild>
 							<Link to="/profile">Open profile</Link>
 						</Button>
 					) : (
 						<>
-							<Button asChild className="btn-press">
+							<Button asChild>
 								<Link to="/sign-up">Create account</Link>
 							</Button>
-							<Button asChild variant="secondary" className="btn-press">
+							<Button asChild variant="secondary">
 								<Link to="/sign-in">Sign in</Link>
 							</Button>
 						</>

@@ -15,7 +15,6 @@ import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AppImportRouteImport } from './routes/_app.import'
 import { Route as AppProfileRouteImport } from './routes/_app.profile'
-import { Route as DevKitchenSinkRouteImport } from './routes/dev.kitchen-sink'
 import { Route as AppApplicationsIndexRouteImport } from './routes/_app.applications.index'
 import { Route as AppApplicationsApplicationIdRouteImport } from './routes/_app.applications.$applicationId'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
@@ -49,11 +48,6 @@ const AppProfileRoute = AppProfileRouteImport.update({
   path: '/profile',
   getParentRoute: () => AppRoute,
 } as any)
-const DevKitchenSinkRoute = DevKitchenSinkRouteImport.update({
-  id: '/dev/kitchen-sink',
-  path: '/dev/kitchen-sink',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AppApplicationsIndexRoute = AppApplicationsIndexRouteImport.update({
   id: '/applications/',
   path: '/applications/',
@@ -77,7 +71,6 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/import': typeof AppImportRoute
   '/profile': typeof AppProfileRoute
-  '/dev/kitchen-sink': typeof DevKitchenSinkRoute
   '/applications/$applicationId': typeof AppApplicationsApplicationIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/applications/': typeof AppApplicationsIndexRoute
@@ -88,7 +81,6 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/import': typeof AppImportRoute
   '/profile': typeof AppProfileRoute
-  '/dev/kitchen-sink': typeof DevKitchenSinkRoute
   '/applications/$applicationId': typeof AppApplicationsApplicationIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/applications': typeof AppApplicationsIndexRoute
@@ -101,7 +93,6 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRoute
   '/_app/import': typeof AppImportRoute
   '/_app/profile': typeof AppProfileRoute
-  '/dev/kitchen-sink': typeof DevKitchenSinkRoute
   '/_app/applications/$applicationId': typeof AppApplicationsApplicationIdRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/_app/applications/': typeof AppApplicationsIndexRoute
@@ -114,7 +105,6 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/import'
     | '/profile'
-    | '/dev/kitchen-sink'
     | '/applications/$applicationId'
     | '/api/auth/$'
     | '/applications/'
@@ -125,7 +115,6 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/import'
     | '/profile'
-    | '/dev/kitchen-sink'
     | '/applications/$applicationId'
     | '/api/auth/$'
     | '/applications'
@@ -137,7 +126,6 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/_app/import'
     | '/_app/profile'
-    | '/dev/kitchen-sink'
     | '/_app/applications/$applicationId'
     | '/api/auth/$'
     | '/_app/applications/'
@@ -148,7 +136,6 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
-  DevKitchenSinkRoute: typeof DevKitchenSinkRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -196,13 +183,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppProfileRouteImport
       parentRoute: typeof AppRoute
     }
-    '/dev/kitchen-sink': {
-      id: '/dev/kitchen-sink'
-      path: '/dev/kitchen-sink'
-      fullPath: '/dev/kitchen-sink'
-      preLoaderRoute: typeof DevKitchenSinkRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_app/applications/': {
       id: '/_app/applications/'
       path: '/applications'
@@ -248,7 +228,6 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
-  DevKitchenSinkRoute: DevKitchenSinkRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

@@ -73,9 +73,7 @@ function SignUpPage() {
 									</AlertDescription>
 								</Alert>
 							) : null}
-							<Button type="submit" className="btn-press">
-								Create account
-							</Button>
+							<Button type="submit">Create account</Button>
 						</form>
 						<p className="mt-5 text-sm text-[var(--ink-2)]">
 							Already have one?{" "}

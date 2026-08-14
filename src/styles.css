@@ -281,62 +281,6 @@ pre code {
   margin-inline: auto;
 }
 
-.display-title {
-  font-family: var(--font-sans);
-}
-
-.island-shell {
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 10px;
-}
-
-.feature-card {
-  background: var(--surface);
-  border: 1px solid var(--hairline);
-  border-radius: 10px;
-}
-
-.island-kicker {
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  font-weight: 500;
-  font-size: 11px;
-  color: var(--ink-3);
-}
-
-.nav-link {
-  position: relative;
-  text-decoration: none;
-  color: var(--ink-2);
-}
-
-.nav-link:hover,
-.nav-link.is-active {
-  color: var(--ink);
-}
-
-.site-footer {
-  border-top: 1px solid var(--hairline);
-  background: var(--surface);
-}
-
-.vitae-header {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  border-bottom: 1px solid var(--hairline);
-  background: var(--surface);
-}
-
-.vitae-header-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 3.6rem;
-}
-
 .field-label {
   display: block;
   margin-bottom: 0.35rem;
@@ -348,24 +292,6 @@ pre code {
 .field-grid {
   display: grid;
   gap: 0.85rem;
-}
-
-.editor-layout {
-  display: grid;
-  gap: 1.5rem;
-  padding-block: 1.75rem 4rem;
-}
-
-@media (min-width: 1080px) {
-  .editor-layout {
-    grid-template-columns: minmax(0, 1fr) 22rem;
-    align-items: start;
-  }
-
-  .paper-column {
-    position: sticky;
-    top: 5rem;
-  }
 }
 
 .profile-workspace,
