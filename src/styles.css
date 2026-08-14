@@ -13,6 +13,95 @@
   src: url("/fonts/inter-variable.woff2") format("woff2");
 }
 
+/* Resume faces — preview must paint the same files the PDF embeds. */
+@font-face {
+  font-family: "Vitae Georgia";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/georgia-variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae Cambria";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/cambria-regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae Cambria";
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/cambria-bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae Calibri";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/calibri-regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae Calibri";
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/calibri-bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae Verdana";
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/verdana-regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae Verdana";
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/verdana-bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae Source Serif";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/source-serif-variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae EB Garamond";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/eb-garamond-variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae Newsreader";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/newsreader-variable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Vitae IBM Plex Sans";
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-variable.woff2") format("woff2");
+}
+
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
@@ -457,6 +546,7 @@ pre code {
   line-height: 1;
   white-space: pre;
   overflow: hidden;
+  font-variant-ligatures: none;
 }
 
 .paper-run-mute {
