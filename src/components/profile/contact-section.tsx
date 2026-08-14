@@ -6,6 +6,7 @@ import { Input } from "#/components/ui/input";
 import { useAutosave } from "#/hooks/use-autosave";
 import { saveContactFn } from "#/server/functions";
 import type { Profile } from "#/shared";
+import { preferredPaperSize } from "#/shared/paper-size";
 
 import {
 	isValidEmail,
@@ -69,6 +70,7 @@ export function ContactSection({ profile }: { profile: Profile | null }) {
 					region: next.region,
 					country: next.country,
 					links: toLinks(next.linkedin.trim(), next.website.trim()),
+					paperSize: preferredPaperSize(),
 				},
 			});
 			await refresh();

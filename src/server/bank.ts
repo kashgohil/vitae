@@ -1,8 +1,10 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import {
 	type CompanyRegister,
+	defaultDesign,
 	type EvidenceResult,
 	type ProfileLink,
+	type ResumeDesign,
 	resumeDesignSchema,
 	type SkillGroup,
 } from "#/shared";
@@ -170,6 +172,11 @@ async function requireOwnedEvidence(id: string, includeDeleted = false) {
 	return row;
 }
 
+export async function saveProfileDesign(design: ResumeDesign) {
+	const profile = await requireProfile();
+	await db.update(profiles).set({ design }).where(eq(profiles.id, profile.id));
+}
+
 export async function saveContact(input: {
 	fullName: string;
 	headline?: string;
@@ -179,6 +186,7 @@ export async function saveContact(input: {
 	region?: string;
 	country?: string;
 	links: ProfileLink[];
+	paperSize?: ResumeDesign["paperSize"];
 }) {
 	const user = await requireUser();
 	const existing = await db.query.profiles.findFirst({
@@ -201,6 +209,8 @@ export async function saveContact(input: {
 		return existing.id;
 	}
 	const id = newId();
+	const design = defaultDesign();
+	if (input.paperSize) design.paperSize = input.paperSize;
 	await db.insert(profiles).values({
 		id,
 		userId: user.id,
@@ -212,6 +222,7 @@ export async function saveContact(input: {
 		region: input.region,
 		country: input.country,
 		links: input.links,
+		design,
 	});
 	return id;
 }

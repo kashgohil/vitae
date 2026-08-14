@@ -32,6 +32,7 @@ import {
 	restoreRole,
 	restoreSkill,
 	saveContact,
+	saveProfileDesign,
 	updateCertification,
 	updateEducation,
 	updateEvidence,
@@ -50,6 +51,7 @@ import {
 	refreshBrief,
 	restoreJob,
 	saveBrief,
+	saveJobDesign,
 } from "./jobs";
 import { getSession } from "./session";
 import {
@@ -104,10 +106,30 @@ export const saveContactFn = createServerFn({ method: "POST" })
 			region: optionalText,
 			country: optionalText,
 			links: z.array(profileLinkSchema),
+			paperSize: resumeDesignSchema.shape.paperSize.optional(),
 		}),
 	)
 	.handler(async ({ data }) => {
 		await saveContact(data);
+		return { ok: true as const };
+	});
+
+export const saveProfileDesignFn = createServerFn({ method: "POST" })
+	.validator(z.object({ design: resumeDesignSchema }))
+	.handler(async ({ data }) => {
+		await saveProfileDesign(data.design);
+		return { ok: true as const };
+	});
+
+export const saveJobDesignFn = createServerFn({ method: "POST" })
+	.validator(
+		z.object({
+			jobId: z.string().min(1),
+			design: resumeDesignSchema,
+		}),
+	)
+	.handler(async ({ data }) => {
+		await saveJobDesign(data.jobId, data.design);
 		return { ok: true as const };
 	});
 
@@ -481,6 +503,7 @@ export const exportDraftFn = createServerFn({ method: "POST" })
 		z.object({
 			versionId: z.string().min(1),
 			format: z.enum(["pdf", "docx"]),
+			design: resumeDesignSchema.optional(),
 		}),
 	)
 	.handler(async ({ data }) => {
@@ -493,7 +516,12 @@ export const exportDraftFn = createServerFn({ method: "POST" })
 		const stored = coerceResumeDocument(row.document);
 		const document = {
 			...stored,
-			design: resolveDesign(job.design, stored.design, bank?.profile.design),
+			design: resolveDesign(
+				data.design,
+				job.design,
+				stored.design,
+				bank?.profile.design,
+			),
 		};
 		const bytes =
 			data.format === "pdf"

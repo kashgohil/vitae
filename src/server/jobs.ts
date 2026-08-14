@@ -211,6 +211,11 @@ export async function deleteJob(id: string) {
 		);
 }
 
+export async function saveJobDesign(jobId: string, design: ResumeDesign) {
+	const job = await getJob(jobId);
+	await db.update(jobs).set({ design }).where(eq(jobs.id, job.id));
+}
+
 export async function restoreJob(id: string) {
 	const profile = await requireProfile();
 	const row = await db.query.jobs.findFirst({
