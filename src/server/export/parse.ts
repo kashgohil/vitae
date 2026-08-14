@@ -15,10 +15,7 @@ function sectionAfter(text: string, heading: string): string {
 	return (next >= 0 ? rest.slice(0, next) : rest).trim();
 }
 
-export async function parsePdf(bytes: Uint8Array): Promise<ParseHealth> {
-	const copy = Uint8Array.from(bytes);
-	const { text } = await extractText(copy, { mergePages: true });
-	const body = Array.isArray(text) ? text.join("\n") : text;
+export function parseResumeText(body: string): ParseHealth {
 	const issues: string[] = [];
 	if (!body.trim()) {
 		return {
@@ -88,4 +85,11 @@ export async function parsePdf(bytes: Uint8Array): Promise<ParseHealth> {
 		},
 		issues,
 	};
+}
+
+export async function parsePdf(bytes: Uint8Array): Promise<ParseHealth> {
+	const copy = Uint8Array.from(bytes);
+	const { text } = await extractText(copy, { mergePages: true });
+	const body = Array.isArray(text) ? text.join("\n") : text;
+	return parseResumeText(body);
 }
