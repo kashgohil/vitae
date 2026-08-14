@@ -1,6 +1,11 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 
-import type { JobProfile, StrategyBrief } from "#/shared";
+import {
+	type JobProfile,
+	type ResumeDesign,
+	resumeDesignSchema,
+	type StrategyBrief,
+} from "#/shared";
 import { draftBrief } from "#/shared/brief";
 
 import { analyzeJob } from "./analyze-job";
@@ -19,6 +24,7 @@ export type JobRecord = {
 	company?: string;
 	rawJd: string;
 	jobProfile?: JobProfile;
+	design: ResumeDesign | null;
 	createdAt: string;
 	updatedAt: string;
 	draftReady: boolean;
@@ -99,6 +105,7 @@ function toRecord(
 		company: row.company ?? undefined,
 		rawJd: row.rawJd,
 		jobProfile: row.jobProfile ?? undefined,
+		design: row.design ? resumeDesignSchema.parse(row.design) : null,
 		createdAt: row.createdAt.toISOString(),
 		updatedAt: (latest ?? row.updatedAt).toISOString(),
 		draftReady: version?.ready ?? false,

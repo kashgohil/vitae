@@ -1,9 +1,10 @@
 import { and, asc, desc, eq, isNull } from "drizzle-orm";
-import type {
-	CompanyRegister,
-	EvidenceResult,
-	ProfileLink,
-	SkillGroup,
+import {
+	type CompanyRegister,
+	type EvidenceResult,
+	type ProfileLink,
+	resumeDesignSchema,
+	type SkillGroup,
 } from "#/shared";
 import type { Bank } from "#/shared/compile";
 import { skillsMatch } from "#/shared/skills";
@@ -92,6 +93,7 @@ export async function loadBank(): Promise<Bank | null> {
 			region: profile.region ?? undefined,
 			country: profile.country ?? undefined,
 			links: profile.links,
+			design: resumeDesignSchema.parse(profile.design ?? {}),
 		},
 		roles: roleRows.map((role) => ({
 			id: role.id,

@@ -17,10 +17,12 @@ import type {
 	EvidenceResult,
 	JobProfile,
 	ProfileLink,
+	ResumeDesign,
 	ResumeDocument,
 	SkillGroup,
 	StrategyBrief,
 } from "../../../shared";
+import { DEFAULT_DESIGN } from "../../../shared/schema/design";
 
 import { user } from "./auth";
 
@@ -52,6 +54,10 @@ export const profiles = pgTable(
 		region: text("region"),
 		country: text("country"),
 		links: jsonb("links").$type<ProfileLink[]>().notNull().default([]),
+		design: jsonb("design")
+			.$type<ResumeDesign>()
+			.notNull()
+			.default(DEFAULT_DESIGN),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		updatedAt: timestamp("updated_at")
 			.defaultNow()
@@ -193,6 +199,7 @@ export const jobs = pgTable(
 		company: text("company"),
 		rawJd: text("raw_jd").notNull(),
 		jobProfile: jsonb("job_profile").$type<JobProfile>(),
+		design: jsonb("design").$type<ResumeDesign>(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		updatedAt: timestamp("updated_at")
 			.defaultNow()
