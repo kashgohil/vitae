@@ -131,7 +131,7 @@ export function DraftPanel({
 					!draft.checklist.gapsReviewed ? (
 						<Button
 							size="sm"
-							variant="outline"
+							variant="secondary"
 							onClick={async () => {
 								await acknowledgeGaps({ data: { versionId: draft.id } });
 								await router.invalidate();
@@ -186,7 +186,7 @@ export function DraftPanel({
 									<p className="m-0 text-xs text-[var(--ink-2)]">
 										Cites {bullet.evidenceIds.join(", ")}
 									</p>
-									<Button type="submit" size="sm" variant="outline">
+									<Button type="submit" size="sm" variant="secondary">
 										Save line
 									</Button>
 								</form>
@@ -219,7 +219,7 @@ export function DraftPanel({
 						</Button>
 						<Button
 							size="sm"
-							variant="outline"
+							variant="secondary"
 							className="btn-press"
 							disabled={!draft.ready || Boolean(busy)}
 							onClick={async () => {
@@ -242,7 +242,7 @@ export function DraftPanel({
 						</Button>
 						<Button
 							size="sm"
-							variant="outline"
+							variant="secondary"
 							className="btn-press"
 							disabled={!draft.ready || Boolean(busy)}
 							onClick={async () => {

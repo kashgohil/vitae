@@ -16,6 +16,7 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AppIndexRouteImport } from './routes/app.index'
 import { Route as AppImportRouteImport } from './routes/app.import'
 import { Route as AppJobsRouteImport } from './routes/app.jobs'
+import { Route as DevKitchenSinkRouteImport } from './routes/dev.kitchen-sink'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AppJobsJobIdRouteImport } from './routes/app.jobs.$jobId'
 
@@ -54,6 +55,11 @@ const AppJobsRoute = AppJobsRouteImport.update({
   path: '/jobs',
   getParentRoute: () => AppRoute,
 } as any)
+const DevKitchenSinkRoute = DevKitchenSinkRouteImport.update({
+  id: '/dev/kitchen-sink',
+  path: '/dev/kitchen-sink',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/sign-up': typeof SignUpRoute
   '/app/import': typeof AppImportRoute
   '/app/jobs': typeof AppJobsRouteWithChildren
+  '/dev/kitchen-sink': typeof DevKitchenSinkRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/app/jobs/$jobId': typeof AppJobsJobIdRoute
@@ -82,6 +89,7 @@ export interface FileRoutesByTo {
   '/sign-up': typeof SignUpRoute
   '/app/import': typeof AppImportRoute
   '/app/jobs': typeof AppJobsRouteWithChildren
+  '/dev/kitchen-sink': typeof DevKitchenSinkRoute
   '/app': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/app/jobs/$jobId': typeof AppJobsJobIdRoute
@@ -94,6 +102,7 @@ export interface FileRoutesById {
   '/sign-up': typeof SignUpRoute
   '/app/import': typeof AppImportRoute
   '/app/jobs': typeof AppJobsRouteWithChildren
+  '/dev/kitchen-sink': typeof DevKitchenSinkRoute
   '/app/': typeof AppIndexRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/app/jobs/$jobId': typeof AppJobsJobIdRoute
@@ -107,6 +116,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/app/import'
     | '/app/jobs'
+    | '/dev/kitchen-sink'
     | '/app/'
     | '/api/auth/$'
     | '/app/jobs/$jobId'
@@ -117,6 +127,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/app/import'
     | '/app/jobs'
+    | '/dev/kitchen-sink'
     | '/app'
     | '/api/auth/$'
     | '/app/jobs/$jobId'
@@ -128,6 +139,7 @@ export interface FileRouteTypes {
     | '/sign-up'
     | '/app/import'
     | '/app/jobs'
+    | '/dev/kitchen-sink'
     | '/app/'
     | '/api/auth/$'
     | '/app/jobs/$jobId'
@@ -138,6 +150,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  DevKitchenSinkRoute: typeof DevKitchenSinkRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppJobsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/dev/kitchen-sink': {
+      id: '/dev/kitchen-sink'
+      path: '/dev/kitchen-sink'
+      fullPath: '/dev/kitchen-sink'
+      preLoaderRoute: typeof DevKitchenSinkRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -239,6 +259,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  DevKitchenSinkRoute: DevKitchenSinkRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport

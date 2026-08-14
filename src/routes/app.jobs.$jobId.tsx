@@ -140,7 +140,7 @@ function JobPage() {
 									<Button
 										type="button"
 										size="sm"
-										variant="outline"
+										variant="secondary"
 										className="btn-press"
 										onClick={async () => {
 											await refreshBrief({ data: { jobId: job.id } });

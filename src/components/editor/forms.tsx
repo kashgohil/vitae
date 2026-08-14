@@ -576,7 +576,7 @@ export function ExtraLists({ bank }: { bank: Bank | null }) {
 							</span>
 							<Button
 								type="button"
-								size="xs"
+								size="sm"
 								variant="ghost"
 								onClick={async () => {
 									await removeEducation({ data: { id: item.id } });
@@ -636,7 +636,7 @@ export function ExtraLists({ bank }: { bank: Bank | null }) {
 							</span>
 							<Button
 								type="button"
-								size="xs"
+								size="sm"
 								variant="ghost"
 								onClick={async () => {
 									await removeCertification({ data: { id: item.id } });

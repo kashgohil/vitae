@@ -102,7 +102,7 @@ function BankPage() {
 						</Button>
 						<Button
 							size="sm"
-							variant="outline"
+							variant="secondary"
 							className="btn-press"
 							disabled={Boolean(busy) || !bank}
 							onClick={() => void runExport("docx")}

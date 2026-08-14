@@ -97,7 +97,7 @@ function JobsPage() {
 									<Button
 										asChild
 										size="sm"
-										variant="outline"
+										variant="secondary"
 										className="btn-press"
 									>
 										<Link to="/app/jobs/$jobId" params={{ jobId: job.id }}>

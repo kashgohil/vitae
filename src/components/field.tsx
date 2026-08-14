@@ -1,15 +1,20 @@
 import type { ReactNode } from "react";
 
+import { controlChrome } from "#/components/ui/control";
 import { Input } from "#/components/ui/input";
 import { Textarea } from "#/components/ui/textarea";
 import { cn } from "#/lib/utils";
 
 export function Field({
 	label,
+	help,
+	error,
 	children,
 	className,
 }: {
 	label: string;
+	help?: string;
+	error?: string;
 	children: ReactNode;
 	className?: string;
 }) {
@@ -17,6 +22,19 @@ export function Field({
 		<div className={cn("block", className)}>
 			<span className="field-label">{label}</span>
 			{children}
+			{help ? (
+				<p className="mt-1 mb-0 text-[12px] leading-[1.5] text-[var(--ink-3)]">
+					{help}
+				</p>
+			) : null}
+			{error ? (
+				<p
+					className="mt-1 mb-0 text-[12px] leading-[1.5] text-[var(--bad)]"
+					role="alert"
+				>
+					{error}
+				</p>
+			) : null}
 		</div>
 	);
 }
@@ -28,6 +46,8 @@ export function TextField({
 	type = "text",
 	required,
 	placeholder,
+	help,
+	error,
 }: {
 	label: string;
 	name: string;
@@ -35,16 +55,18 @@ export function TextField({
 	type?: string;
 	required?: boolean;
 	placeholder?: string;
+	help?: string;
+	error?: string;
 }) {
 	return (
-		<Field label={label}>
+		<Field label={label} help={help} error={error}>
 			<Input
 				name={name}
 				type={type}
 				defaultValue={defaultValue}
 				required={required}
 				placeholder={placeholder}
-				className="bg-[var(--surface-2)]"
+				aria-invalid={error ? true : undefined}
 			/>
 		</Field>
 	);
@@ -55,19 +77,23 @@ export function AreaField({
 	name,
 	defaultValue,
 	placeholder,
+	help,
+	error,
 }: {
 	label: string;
 	name: string;
 	defaultValue?: string;
 	placeholder?: string;
+	help?: string;
+	error?: string;
 }) {
 	return (
-		<Field label={label}>
+		<Field label={label} help={help} error={error}>
 			<Textarea
 				name={name}
 				defaultValue={defaultValue}
 				placeholder={placeholder}
-				className="bg-[var(--surface-2)]"
+				aria-invalid={error ? true : undefined}
 			/>
 		</Field>
 	);
@@ -78,18 +104,23 @@ export function NativeSelect({
 	name,
 	defaultValue,
 	children,
+	help,
+	error,
 }: {
 	label: string;
 	name: string;
 	defaultValue?: string;
 	children: ReactNode;
+	help?: string;
+	error?: string;
 }) {
 	return (
-		<Field label={label}>
+		<Field label={label} help={help} error={error}>
 			<select
 				name={name}
 				defaultValue={defaultValue}
-				className="h-9 w-full rounded-md border border-input bg-[var(--surface-2)] px-3 text-sm"
+				aria-invalid={error ? true : undefined}
+				className={cn(controlChrome, "h-8")}
 			>
 				{children}
 			</select>

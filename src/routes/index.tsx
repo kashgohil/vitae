@@ -31,7 +31,7 @@ function Home() {
 						<Button asChild className="btn-press">
 							<Link to="/sign-up">Create account</Link>
 						</Button>
-						<Button asChild variant="outline" className="btn-press">
+						<Button asChild variant="secondary" className="btn-press">
 							<Link to="/sign-in">Sign in</Link>
 						</Button>
 					</>

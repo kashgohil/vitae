@@ -33,7 +33,7 @@ export function SiteHeader() {
 								{session.user.email}
 							</span>
 							<Button
-								variant="outline"
+								variant="secondary"
 								size="sm"
 								className="btn-press"
 								onClick={() => {
