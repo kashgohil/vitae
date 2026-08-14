@@ -385,8 +385,29 @@ export const exportResumeFn = createServerFn({ method: "POST" })
 	});
 
 export const parseExportFn = createServerFn({ method: "POST" })
-	.validator(z.object({ design: resumeDesignSchema.optional() }))
+	.validator(
+		z.object({
+			design: resumeDesignSchema.optional(),
+			versionId: z.string().min(1).optional(),
+		}),
+	)
 	.handler(async ({ data }) => {
+		if (data.versionId) {
+			const row = await requireOwnedVersion(data.versionId);
+			const job = await getJob(row.jobId);
+			const bank = await loadBank();
+			const stored = coerceResumeDocument(row.document);
+			const document = {
+				...stored,
+				design: resolveDesign(
+					data.design,
+					job.design,
+					stored.design,
+					bank?.profile.design,
+				),
+			};
+			return parsePdf(await renderPdf(document));
+		}
 		const bank = await loadBank();
 		if (!bank) throw new Error("Save contact details first.");
 		const document = compileDocument(
