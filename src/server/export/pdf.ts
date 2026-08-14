@@ -6,6 +6,7 @@ import { PAGE_GEOMETRY, paginate } from "#/shared/paginate";
 
 const INK = rgb(0.09, 0.14, 0.16);
 const MUTE = rgb(0.28, 0.34, 0.36);
+const BAND = rgb(0.913, 0.91, 0.897);
 
 export async function renderPdf(doc: ResumeDocument): Promise<Uint8Array> {
 	const design = doc.design;
@@ -24,6 +25,17 @@ export async function renderPdf(doc: ResumeDocument): Promise<Uint8Array> {
 	for (const page of result.pages) {
 		const sheet = pdf.addPage([geom.width, geom.height]);
 		for (const block of page.blocks) {
+			if (block.kind === "rect") {
+				sheet.drawRectangle({
+					x: block.x,
+					y: geom.height - block.y - block.height,
+					width: block.width,
+					height: block.height,
+					color: BAND,
+					borderWidth: 0,
+				});
+				continue;
+			}
 			if (block.kind === "rule") {
 				const y = geom.height - block.y;
 				sheet.drawLine({
