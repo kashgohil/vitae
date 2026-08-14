@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { extractText } from "unpdf";
-
+import { FACE_ORDER } from "#/shared/faces";
 import { BUNDLED_METRICS } from "#/shared/metrics";
 import { paginate } from "#/shared/paginate";
 import { fixtureDocument } from "#/shared/paginate.test";
@@ -99,6 +99,44 @@ describe("renderPdf fidelity", () => {
 			expect(parsed.extracted.titles).toContain("Title 1");
 		});
 	}
+
+	for (const face of FACE_ORDER) {
+		test(`${face}: PDF text matches paginate and parses`, async () => {
+			const doc = fixtureDocument({
+				roles: 2,
+				bullets: 2,
+				bulletWords: 16,
+				face,
+			});
+			const laidOut = paginate(doc, doc.design, BUNDLED_METRICS);
+			const bytes = await renderPdf(doc);
+			const extracted = await pageTexts(bytes);
+			expect(extracted.length).toBe(laidOut.pages.length);
+			for (let i = 0; i < laidOut.pages.length; i++) {
+				const page = laidOut.pages[i];
+				if (!page) continue;
+				expect(extracted[i]).toBe(pageFromBlocks(page.blocks));
+			}
+			const parsed = await parsePdf(bytes);
+			expect(parsed.extracted.name).toBe("Ada Lovelace");
+			expect(parsed.extracted.titles).toContain("Title 1");
+			expect(parsed.extracted.dates.length).toBeGreaterThan(0);
+			expect(parsed.extracted.skills).toEqual(
+				expect.arrayContaining(["Rust", "Postgres", "Distributed systems"]),
+			);
+		});
+	}
+
+	test("Editorial face PDF stays under 100KB (subsetting)", async () => {
+		const doc = fixtureDocument({
+			roles: 3,
+			bullets: 3,
+			bulletWords: 20,
+			face: "eb-garamond",
+		});
+		const bytes = await renderPdf(doc);
+		expect(bytes.byteLength).toBeLessThan(100 * 1024);
+	});
 
 	test("A4 PDF uses the A4 page box", async () => {
 		const doc = fixtureDocument({
