@@ -24,7 +24,6 @@ export function ResumePaper({
 				template === "serif" ? "paper-serif" : "paper-sans",
 			)}
 		>
-			<p className="island-kicker mb-2">Preview</p>
 			<h1 className="m-0 text-[1.55rem] leading-none">
 				{document.contact.fullName}
 			</h1>

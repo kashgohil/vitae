@@ -1,140 +1,121 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { useServerFn } from "@tanstack/react-start";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { ContactSection } from "#/components/profile/contact-section";
+import { ExperienceSection } from "#/components/profile/experience-section";
 import {
-	ContactForm,
-	ExperienceList,
-	ExtraLists,
-} from "#/components/editor/forms";
-import { ResumePaper } from "#/components/resume/paper";
-import { ParsePanel } from "#/components/resume/parse-panel";
+	CertificationsSection,
+	EducationSection,
+	SkillsSection,
+} from "#/components/profile/extras-sections";
+import {
+	isProfileSection,
+	type ProfileSection,
+} from "#/components/profile/helpers";
+import { PreviewPane } from "#/components/profile/preview-pane";
+import { ReviewSection } from "#/components/profile/review-section";
+import { SectionRail } from "#/components/profile/section-rail";
 import { Button } from "#/components/ui/button";
-import { exportResumeFn, getBankFn, parseExportFn } from "#/server/functions";
-import type { ParseHealth, ResumeTemplate } from "#/shared";
-import { compileDocument } from "#/shared/compile";
+import {
+	Empty,
+	EmptyContent,
+	EmptyDescription,
+	EmptyHeader,
+	EmptyTitle,
+} from "#/components/ui/empty";
+import { SaveStatusProvider } from "#/hooks/use-autosave";
+import { getBankFn } from "#/server/functions";
+
+type ProfileSearch = {
+	section?: ProfileSection;
+	review?: 1;
+};
 
 export const Route = createFileRoute("/_app/profile")({
+	validateSearch: (search: Record<string, unknown>): ProfileSearch => ({
+		section: isProfileSection(search.section) ? search.section : undefined,
+		review: search.review === 1 || search.review === "1" ? 1 : undefined,
+	}),
 	loader: () => getBankFn(),
 	component: ProfilePage,
 });
 
-function downloadBase64(filename: string, mime: string, base64: string) {
-	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-	const blob = new Blob([bytes], { type: mime });
-	const url = URL.createObjectURL(blob);
-	const anchor = document.createElement("a");
-	anchor.href = url;
-	anchor.download = filename;
-	anchor.click();
-	URL.revokeObjectURL(url);
-}
-
 function ProfilePage() {
 	const { bank } = Route.useLoaderData();
-	const exportResume = useServerFn(exportResumeFn);
-	const parseExport = useServerFn(parseExportFn);
-	const [template, setTemplate] = useState<ResumeTemplate>("serif");
-	const [report, setReport] = useState<ParseHealth | null>(null);
-	const [busy, setBusy] = useState<string | null>(null);
-	const [error, setError] = useState<string | null>(null);
-	const document = bank ? compileDocument(bank, template) : null;
-
-	async function runExport(format: "pdf" | "docx") {
-		try {
-			setBusy(format);
-			setError(null);
-			const file = await exportResume({ data: { format, template } });
-			downloadBase64(file.filename, file.mime, file.base64);
-			if (format === "pdf") {
-				setReport(await parseExport({ data: { template } }));
-			}
-		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : "Export failed.");
-		} finally {
-			setBusy(null);
-		}
-	}
+	const search = Route.useSearch();
+	const section = search.section ?? "contact";
+	const review = search.review === 1;
+	const [scratch, setScratch] = useState(false);
+	const [previewOpen, setPreviewOpen] = useState(false);
+	const firstRun = !bank && !scratch && !review;
 
 	return (
-		<main className="page-wrap editor-layout">
-			<div className="grid gap-4">
-				<div>
-					<h1 className="display-title mt-2 mb-1 text-3xl">Your profile</h1>
-					<p className="mt-0 max-w-xl text-[var(--ink-2)]">
-						Nothing is invented. Confirmed facts become the page. Dates stay
-						YYYY-MM so parsers can calculate tenure.
-					</p>
-				</div>
-				<ContactForm bank={bank} />
-				<ExperienceList bank={bank} />
-				<ExtraLists bank={bank} />
-			</div>
-
-			<aside className="paper-column grid gap-3">
-				<div className="island-shell rounded-2xl p-4">
-					<p className="island-kicker">Export</p>
-					<div className="mt-3 flex flex-wrap gap-2">
-						<button
-							type="button"
-							className={`rounded-full border px-3 py-1 text-sm ${template === "serif" ? "border-[var(--brand)] bg-[var(--brand-wash)]" : "border-[var(--hairline)]"}`}
-							onClick={() => setTemplate("serif")}
-						>
-							Serif
-						</button>
-						<button
-							type="button"
-							className={`rounded-full border px-3 py-1 text-sm ${template === "sans" ? "border-[var(--brand)] bg-[var(--brand-wash)]" : "border-[var(--hairline)]"}`}
-							onClick={() => setTemplate("sans")}
-						>
-							Sans
-						</button>
-					</div>
-					<div className="mt-3 flex flex-wrap gap-2">
+		<SaveStatusProvider>
+			<div
+				className="profile-workspace"
+				data-preview={previewOpen ? "open" : "closed"}
+			>
+				<SectionRail bank={bank} section={section} review={review} />
+				<main className="profile-editor">
+					<div className="mb-4 flex justify-end">
 						<Button
-							size="sm"
-							className="btn-press"
-							disabled={Boolean(busy) || !bank}
-							onClick={() => void runExport("pdf")}
-						>
-							{busy === "pdf" ? "Exporting…" : "PDF"}
-						</Button>
-						<Button
+							type="button"
 							size="sm"
 							variant="secondary"
-							className="btn-press"
-							disabled={Boolean(busy) || !bank}
-							onClick={() => void runExport("docx")}
+							className="preview-toggle"
+							onClick={() => setPreviewOpen((open) => !open)}
+							aria-expanded={previewOpen}
 						>
-							{busy === "docx" ? "Exporting…" : "DOCX"}
-						</Button>
-						<Button
-							size="sm"
-							variant="ghost"
-							disabled={Boolean(busy) || !bank}
-							onClick={async () => {
-								try {
-									setBusy("parse");
-									setReport(await parseExport({ data: { template } }));
-								} catch (cause) {
-									setError(
-										cause instanceof Error ? cause.message : "Parse failed.",
-									);
-								} finally {
-									setBusy(null);
-								}
-							}}
-						>
-							{busy === "parse" ? "Reading…" : "ATS check"}
+							{previewOpen ? "Hide preview" : "Preview"}
 						</Button>
 					</div>
-					{error ? (
-						<p className="mt-3 text-sm text-[#8a3d32]">{error}</p>
-					) : null}
+					{firstRun ? (
+						<FirstRun onScratch={() => setScratch(true)} />
+					) : review ? (
+						<ReviewSection bank={bank} />
+					) : section === "experience" ? (
+						<ExperienceSection bank={bank} />
+					) : section === "education" ? (
+						<EducationSection bank={bank} />
+					) : section === "certifications" ? (
+						<CertificationsSection bank={bank} />
+					) : section === "skills" ? (
+						<SkillsSection bank={bank} />
+					) : (
+						<ContactSection profile={bank?.profile ?? null} />
+					)}
+				</main>
+				<aside className="profile-preview">
+					<PreviewPane bank={bank} />
+				</aside>
+			</div>
+		</SaveStatusProvider>
+	);
+}
+
+function FirstRun({ onScratch }: { onScratch: () => void }) {
+	return (
+		<Empty className="border border-dashed border-[var(--hairline-strong)]">
+			<EmptyHeader>
+				<EmptyTitle>Your profile is empty</EmptyTitle>
+				<EmptyDescription>
+					Import an existing resume or start from scratch. Facts stay
+					unconfirmed until you attest them.
+				</EmptyDescription>
+			</EmptyHeader>
+			<EmptyContent>
+				<div className="flex flex-wrap justify-center gap-2">
+					<Button asChild>
+						<Link to="/import">Upload PDF or DOCX</Link>
+					</Button>
+					<Button asChild variant="secondary">
+						<Link to="/import">Paste text</Link>
+					</Button>
+					<Button type="button" variant="ghost" onClick={onScratch}>
+						Start from scratch
+					</Button>
 				</div>
-				<ResumePaper document={document} template={template} />
-				<ParsePanel report={report} />
-			</aside>
-		</main>
+			</EmptyContent>
+		</Empty>
 	);
 }
