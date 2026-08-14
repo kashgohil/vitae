@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { StatusChip } from "#/components/application/status-chip";
 import { TemplateThumb } from "#/components/resume/template-thumb";
+import { TypefacePanel } from "#/components/resume/typeface-panel";
 import { Button } from "#/components/ui/button";
 import {
 	Popover,
@@ -16,12 +17,11 @@ import type {
 	SectionId,
 	TemplateId,
 } from "#/shared";
+import { FACE_LABEL } from "#/shared/faces";
 import { formatFitMessage, type PaginateResult } from "#/shared/paginate";
 import { DEFAULT_SECTIONS } from "#/shared/schema/design";
 import {
 	applyTemplate,
-	FACE_LABEL,
-	PICKABLE_FACES,
 	SECTION_LABEL,
 	TEMPLATE_LABEL,
 	TEMPLATE_ORDER,
@@ -36,6 +36,7 @@ export function DesignPopover({
 	scope,
 	profileDesign,
 	applicationOverrides,
+	ats,
 }: {
 	document: ResumeDocument;
 	design: ResumeDesign;
@@ -44,8 +45,10 @@ export function DesignPopover({
 	scope: "profile" | "application";
 	profileDesign: ResumeDesign;
 	applicationOverrides?: boolean;
+	ats?: ParseHealth | null;
 }) {
 	const [open, setOpen] = useState(false);
+	const [panel, setPanel] = useState<"design" | "typeface">("design");
 
 	useEffect(() => {
 		function onKey(event: KeyboardEvent) {
@@ -100,172 +103,193 @@ export function DesignPopover({
 	const profileName = TEMPLATE_LABEL[profileDesign.template];
 
 	return (
-		<Popover open={open} onOpenChange={setOpen}>
+		<Popover
+			open={open}
+			onOpenChange={(next) => {
+				setOpen(next);
+				if (!next) setPanel("design");
+			}}
+		>
 			<PopoverTrigger asChild>
 				<Button type="button" size="sm" variant="secondary">
 					Design
 					<span className="text-[12px] text-[var(--ink-3)]">⌘K</span>
 				</Button>
 			</PopoverTrigger>
-			<PopoverContent align="start" className="w-[22rem] p-3">
-				<div className="grid gap-4">
-					<section className="grid gap-2">
-						<p className="m-0 text-[12px] text-[var(--ink-2)]">Template</p>
-						<div className="grid grid-cols-4 gap-1.5">
-							{TEMPLATE_ORDER.map((id) => {
-								const item = TEMPLATE_REGISTRY[id];
-								const selected = design.template === id;
-								return (
-									<button
-										key={id}
-										type="button"
-										className={cn(
-											"grid justify-items-center gap-1 rounded-[7px] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 text-[11px] text-[var(--ink-2)]",
-											selected &&
-												"border-transparent bg-[var(--brand-wash)] text-[var(--ink)] ring-1 ring-[var(--brand)]",
-										)}
-										aria-pressed={selected}
-										onClick={() => setTemplate(id)}
-									>
-										<TemplateThumb template={id} document={document} />
-										<span className="text-center leading-tight">
-											{TEMPLATE_LABEL[id]}
-										</span>
-										{item.atsRisk === "risk" ? (
-											<StatusChip tone="bad">risk</StatusChip>
-										) : null}
-									</button>
-								);
-							})}
-						</div>
-					</section>
+			<PopoverContent
+				align="start"
+				className="max-h-[min(36rem,80vh)] w-[26rem] overflow-y-auto p-3"
+			>
+				{panel === "typeface" ? (
+					<div className="grid gap-3">
+						<Button
+							type="button"
+							size="sm"
+							variant="ghost"
+							className="justify-start px-0"
+							onClick={() => setPanel("design")}
+						>
+							← Typeface
+						</Button>
+						<TypefacePanel
+							design={design}
+							result={result}
+							ats={ats ?? null}
+							onChange={onChange}
+						/>
+					</div>
+				) : (
+					<div className="grid gap-4">
+						<section className="grid gap-2">
+							<p className="m-0 text-[12px] text-[var(--ink-2)]">Template</p>
+							<div className="grid grid-cols-4 gap-1.5">
+								{TEMPLATE_ORDER.map((id) => {
+									const item = TEMPLATE_REGISTRY[id];
+									const selected = design.template === id;
+									return (
+										<button
+											key={id}
+											type="button"
+											className={cn(
+												"grid justify-items-center gap-1 rounded-[7px] border border-[var(--hairline)] bg-[var(--surface)] p-1.5 text-[11px] text-[var(--ink-2)]",
+												selected &&
+													"border-transparent bg-[var(--brand-wash)] text-[var(--ink)] ring-1 ring-[var(--brand)]",
+											)}
+											aria-pressed={selected}
+											onClick={() => setTemplate(id)}
+										>
+											<TemplateThumb template={id} document={document} />
+											<span className="text-center leading-tight">
+												{TEMPLATE_LABEL[id]}
+											</span>
+											{item.atsRisk === "risk" ? (
+												<StatusChip tone="bad">risk</StatusChip>
+											) : null}
+										</button>
+									);
+								})}
+							</div>
+						</section>
 
-					<section className="grid gap-2">
-						<p className="m-0 text-[12px] text-[var(--ink-2)]">Typeface</p>
-						<div className="flex flex-wrap gap-1">
-							{PICKABLE_FACES.map((face) => {
-								const selected = design.typography.face === face;
-								return (
-									<Button
-										key={face}
-										type="button"
-										size="sm"
-										variant={selected ? "default" : "secondary"}
-										aria-pressed={selected}
-										onClick={() =>
-											onChange({
-												...design,
-												typography: { ...design.typography, face },
-											})
-										}
-									>
-										{FACE_LABEL[face]}
-									</Button>
-								);
-							})}
-						</div>
-					</section>
+						<section className="grid gap-2">
+							<p className="m-0 text-[12px] text-[var(--ink-2)]">Typeface</p>
+							<Button
+								type="button"
+								size="sm"
+								variant="secondary"
+								className="justify-between"
+								onClick={() => setPanel("typeface")}
+							>
+								<span>{FACE_LABEL[design.typography.face]}</span>
+								<span className="text-[12px] text-[var(--ink-3)]">
+									{design.typography.sizePt} pt
+								</span>
+							</Button>
+						</section>
 
-					<section className="grid gap-2">
-						<p className="m-0 text-[12px] text-[var(--ink-2)]">Section order</p>
-						<ul className="m-0 grid list-none gap-1 p-0">
-							{visible.map((id, index) => (
-								<li
-									key={id}
-									className="flex items-center gap-1 rounded-[7px] bg-[var(--surface-2)] px-1 py-0.5"
-									draggable
-									onDragStart={(event) => {
-										event.dataTransfer.setData("text/plain", id);
-										event.dataTransfer.effectAllowed = "move";
-									}}
-									onDragOver={(event) => event.preventDefault()}
-									onDrop={(event) => {
-										event.preventDefault();
-										onDrop(id, event.dataTransfer.getData("text/plain"));
-									}}
-								>
-									<span
-										className="px-1 text-[12px] text-[var(--ink-4)]"
-										aria-hidden
-									>
-										≡
-									</span>
-									<span className="flex-1 text-[13px]">
-										{SECTION_LABEL[id]}
-									</span>
-									<Button
-										type="button"
-										size="icon-xs"
-										variant="ghost"
-										aria-label={`Move ${SECTION_LABEL[id]} up`}
-										disabled={index === 0}
-										onClick={() => move(id, -1)}
-									>
-										↑
-									</Button>
-									<Button
-										type="button"
-										size="icon-xs"
-										variant="ghost"
-										aria-label={`Move ${SECTION_LABEL[id]} down`}
-										disabled={index === visible.length - 1}
-										onClick={() => move(id, 1)}
-									>
-										↓
-									</Button>
-									<Button
-										type="button"
-										size="sm"
-										variant="ghost"
-										onClick={() => hide(id)}
-									>
-										Hide
-									</Button>
-								</li>
-							))}
-						</ul>
-						{hidden.length > 0 ? (
+						<section className="grid gap-2">
+							<p className="m-0 text-[12px] text-[var(--ink-2)]">
+								Section order
+							</p>
 							<ul className="m-0 grid list-none gap-1 p-0">
-								{hidden.map((id) => (
+								{visible.map((id, index) => (
 									<li
 										key={id}
-										className="flex items-center justify-between text-[13px] text-[var(--ink-2)]"
+										className="flex items-center gap-1 rounded-[7px] bg-[var(--surface-2)] px-1 py-0.5"
+										draggable
+										onDragStart={(event) => {
+											event.dataTransfer.setData("text/plain", id);
+											event.dataTransfer.effectAllowed = "move";
+										}}
+										onDragOver={(event) => event.preventDefault()}
+										onDrop={(event) => {
+											event.preventDefault();
+											onDrop(id, event.dataTransfer.getData("text/plain"));
+										}}
 									>
-										<span>Hidden: {SECTION_LABEL[id]}</span>
+										<span
+											className="px-1 text-[12px] text-[var(--ink-4)]"
+											aria-hidden
+										>
+											≡
+										</span>
+										<span className="flex-1 text-[13px]">
+											{SECTION_LABEL[id]}
+										</span>
+										<Button
+											type="button"
+											size="icon-xs"
+											variant="ghost"
+											aria-label={`Move ${SECTION_LABEL[id]} up`}
+											disabled={index === 0}
+											onClick={() => move(id, -1)}
+										>
+											↑
+										</Button>
+										<Button
+											type="button"
+											size="icon-xs"
+											variant="ghost"
+											aria-label={`Move ${SECTION_LABEL[id]} down`}
+											disabled={index === visible.length - 1}
+											onClick={() => move(id, 1)}
+										>
+											↓
+										</Button>
 										<Button
 											type="button"
 											size="sm"
 											variant="ghost"
-											onClick={() => show(id)}
+											onClick={() => hide(id)}
 										>
-											Show
+											Hide
 										</Button>
 									</li>
 								))}
 							</ul>
-						) : null}
-					</section>
+							{hidden.length > 0 ? (
+								<ul className="m-0 grid list-none gap-1 p-0">
+									{hidden.map((id) => (
+										<li
+											key={id}
+											className="flex items-center justify-between text-[13px] text-[var(--ink-2)]"
+										>
+											<span>Hidden: {SECTION_LABEL[id]}</span>
+											<Button
+												type="button"
+												size="sm"
+												variant="ghost"
+												onClick={() => show(id)}
+											>
+												Show
+											</Button>
+										</li>
+									))}
+								</ul>
+							) : null}
+						</section>
 
-					<StatusChip
-						tone={
-							result.fit.status === "fits"
-								? "ok"
-								: result.fit.status === "tight"
-									? "warn"
-									: "bad"
-						}
-					>
-						{formatFitMessage(result, spec.maxPages)}
-					</StatusChip>
+						<StatusChip
+							tone={
+								result.fit.status === "fits"
+									? "ok"
+									: result.fit.status === "tight"
+										? "warn"
+										: "bad"
+							}
+						>
+							{formatFitMessage(result, spec.maxPages)}
+						</StatusChip>
 
-					<p className="m-0 text-[12px] text-[var(--ink-2)]">
-						{scope === "profile"
-							? `This is the profile default (${profileName}).`
-							: applicationOverrides
-								? `Profile default is ${profileName} — this application overrides it.`
-								: `Profile default is ${profileName} — this application uses it.`}
-					</p>
-				</div>
+						<p className="m-0 text-[12px] text-[var(--ink-2)]">
+							{scope === "profile"
+								? `This is the profile default (${profileName}).`
+								: applicationOverrides
+									? `Profile default is ${profileName} — this application overrides it.`
+									: `Profile default is ${profileName} — this application uses it.`}
+						</p>
+					</div>
+				)}
 			</PopoverContent>
 		</Popover>
 	);
