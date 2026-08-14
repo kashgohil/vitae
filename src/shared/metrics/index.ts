@@ -1,8 +1,27 @@
+import { cssFontStack as faceCssStack, faceEntry } from "../faces";
 import type { ResumeFace } from "../schema/typography";
 import arialBold from "./arial-bold.json";
 import arialRegular from "./arial-regular.json";
+import calibriBold from "./calibri-bold.json";
+import calibriRegular from "./calibri-regular.json";
+import cambriaBold from "./cambria-bold.json";
+import cambriaRegular from "./cambria-regular.json";
+import ebGaramondBold from "./eb-garamond-bold.json";
+import ebGaramondRegular from "./eb-garamond-regular.json";
+import georgiaBold from "./georgia-bold.json";
+import georgiaRegular from "./georgia-regular.json";
+import ibmPlexSansBold from "./ibm-plex-sans-bold.json";
+import ibmPlexSansRegular from "./ibm-plex-sans-regular.json";
+import interBold from "./inter-bold.json";
+import interRegular from "./inter-regular.json";
+import newsreaderBold from "./newsreader-bold.json";
+import newsreaderRegular from "./newsreader-regular.json";
+import sourceSerifBold from "./source-serif-bold.json";
+import sourceSerifRegular from "./source-serif-regular.json";
 import timesBold from "./times-bold.json";
 import timesRegular from "./times-regular.json";
+import verdanaBold from "./verdana-bold.json";
+import verdanaRegular from "./verdana-regular.json";
 
 export type FaceMetrics = {
 	unitsPerEm: number;
@@ -22,40 +41,29 @@ export type FacePair = {
 
 export type MetricsTable = Record<string, FacePair>;
 
-const times: FacePair = {
-	regular: timesRegular,
-	bold: timesBold,
-};
-
-const arial: FacePair = {
-	regular: arialRegular,
-	bold: arialBold,
-};
-
-export const BUNDLED_METRICS: MetricsTable = {
-	times,
-	arial,
-};
-
-const SANS_FACES = new Set<ResumeFace>([
-	"arial",
-	"calibri",
-	"verdana",
-	"ibm-plex-sans",
-	"inter",
-]);
-
-export function resolveLayoutFace(face: ResumeFace): "times" | "arial" {
-	return SANS_FACES.has(face) ? "arial" : "times";
+function pair(regular: FaceMetrics, bold: FaceMetrics): FacePair {
+	return { regular, bold };
 }
 
+export const BUNDLED_METRICS: MetricsTable = {
+	times: pair(timesRegular, timesBold),
+	arial: pair(arialRegular, arialBold),
+	georgia: pair(georgiaRegular, georgiaBold),
+	cambria: pair(cambriaRegular, cambriaBold),
+	calibri: pair(calibriRegular, calibriBold),
+	verdana: pair(verdanaRegular, verdanaBold),
+	"source-serif": pair(sourceSerifRegular, sourceSerifBold),
+	"eb-garamond": pair(ebGaramondRegular, ebGaramondBold),
+	newsreader: pair(newsreaderRegular, newsreaderBold),
+	"ibm-plex-sans": pair(ibmPlexSansRegular, ibmPlexSansBold),
+	inter: pair(interRegular, interBold),
+};
+
 export function facePair(metrics: MetricsTable, face: ResumeFace): FacePair {
-	const layout = resolveLayoutFace(face);
-	return metrics[layout] ?? metrics.times ?? times;
+	const key = faceEntry(face).metricsKey;
+	return metrics[key] ?? metrics.times ?? pair(timesRegular, timesBold);
 }
 
 export function cssFontStack(face: ResumeFace): string {
-	return resolveLayoutFace(face) === "times"
-		? '"Times New Roman", Times, serif'
-		: "Arial, Helvetica, sans-serif";
+	return faceCssStack(face);
 }
