@@ -120,7 +120,7 @@ export async function loadBank(): Promise<Bank | null> {
 	};
 }
 
-async function requireProfile() {
+export async function requireProfile() {
 	const user = await requireUser();
 	const profile = await db.query.profiles.findFirst({
 		where: eq(profiles.userId, user.id),
