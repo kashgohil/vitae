@@ -468,6 +468,24 @@ pre code {
   background: var(--paper-line);
 }
 
+.paper-band {
+  position: absolute;
+  background: color-mix(in srgb, var(--paper-ink) 8%, var(--paper));
+}
+
+.template-thumb {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--paper-line);
+  background: var(--paper);
+  border-radius: 2px;
+}
+
+.template-thumb-sheet {
+  box-shadow: none;
+  border: none;
+}
+
 .paper-folio,
 .paper-size-tag {
   position: absolute;

@@ -80,19 +80,11 @@ export function ResumePaper({
 								transform: `scale(${scale})`,
 							}}
 						>
-							{page.blocks.map((block) => (
-								<PaperBlock
-									key={`${page.index}-${block.kind}-${block.y}-${block.text ?? ""}`}
-									block={block}
-									warn={Boolean(
-										block.sourceId && culprits.includes(block.sourceId),
-									)}
-									focused={
-										Boolean(block.sourceId) &&
-										block.sourceId === focusedSourceId
-									}
-								/>
-							))}
+							<PaperBlocks
+								blocks={page.blocks}
+								culprits={culprits}
+								focusedSourceId={focusedSourceId}
+							/>
 						</div>
 						<p className="paper-folio tabular-nums">
 							{page.index + 1} / {result.pages.length}
@@ -105,6 +97,31 @@ export function ResumePaper({
 	);
 }
 
+export function PaperBlocks({
+	blocks,
+	culprits = [],
+	focusedSourceId,
+}: {
+	blocks: Block[];
+	culprits?: string[];
+	focusedSourceId?: string | null;
+}) {
+	return (
+		<>
+			{blocks.map((block) => (
+				<PaperBlock
+					key={`${block.page}-${block.kind}-${block.x}-${block.y}-${block.text ?? ""}`}
+					block={block}
+					warn={Boolean(block.sourceId && culprits.includes(block.sourceId))}
+					focused={
+						Boolean(block.sourceId) && block.sourceId === focusedSourceId
+					}
+				/>
+			))}
+		</>
+	);
+}
+
 function PaperBlock({
 	block,
 	warn,
@@ -114,6 +131,19 @@ function PaperBlock({
 	warn: boolean;
 	focused: boolean;
 }) {
+	if (block.kind === "rect") {
+		return (
+			<div
+				className="paper-band"
+				style={{
+					left: block.x,
+					top: block.y,
+					width: block.width,
+					height: block.height,
+				}}
+			/>
+		);
+	}
 	if (block.kind === "rule") {
 		return (
 			<div
