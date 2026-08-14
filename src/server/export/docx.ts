@@ -13,25 +13,29 @@ import {
 	WidthType,
 } from "docx";
 
-import type { ResumeDocument, ResumeFace, SectionId } from "#/shared";
+import type { ResumeDocument, SectionId } from "#/shared";
+import { resolveDocxFont } from "#/shared/faces";
 import { BUNDLED_METRICS } from "#/shared/metrics";
 import { paginate } from "#/shared/paginate";
 import { contactLine, formatYearMonthRange } from "#/shared/plain-text";
 import { forcesDocxPageBreaks, TEMPLATE_REGISTRY } from "#/shared/templates";
 
-const FACE_DOCX: Record<ResumeFace, string> = {
-	times: "Times New Roman",
-	arial: "Arial",
-	georgia: "Georgia",
-	cambria: "Cambria",
-	calibri: "Calibri",
-	verdana: "Verdana",
-	"source-serif": "Source Serif 4",
-	"eb-garamond": "EB Garamond",
-	newsreader: "Newsreader",
-	"ibm-plex-sans": "IBM Plex Sans",
-	inter: "Inter",
-};
+type DocxFont =
+	| string
+	| { ascii: string; hAnsi: string; cs?: string; eastAsia?: string };
+
+function fontFor(doc: ResumeDocument): DocxFont {
+	const choice = resolveDocxFont(doc.design.typography);
+	if (choice.fallback) {
+		return {
+			ascii: choice.primary,
+			hAnsi: choice.primary,
+			cs: choice.fallback,
+			eastAsia: choice.fallback,
+		};
+	}
+	return choice.primary;
+}
 
 const noBorder = { style: BorderStyle.NONE, size: 0, color: "auto" };
 const noBorders = {
@@ -43,7 +47,7 @@ const noBorders = {
 
 function runs(
 	text: string,
-	opts: { bold?: boolean; size?: number; font: string; color?: string },
+	opts: { bold?: boolean; size?: number; font: DocxFont; color?: string },
 ) {
 	return [
 		new TextRun({
@@ -71,7 +75,7 @@ function visibleSections(doc: ResumeDocument): SectionId[] {
 
 function heading(
 	label: string,
-	font: string,
+	font: DocxFont,
 	rule: "none" | "underline" | "full",
 	caps: boolean,
 ): Paragraph {
@@ -97,7 +101,7 @@ function heading(
 function roleParagraphs(
 	doc: ResumeDocument,
 	role: ResumeDocument["experience"][number],
-	font: string,
+	font: DocxFont,
 ): Paragraph[] {
 	const spec = TEMPLATE_REGISTRY[doc.design.template];
 	const date = [
@@ -160,7 +164,7 @@ function roleParagraphs(
 	return out;
 }
 
-function skillsParagraphs(doc: ResumeDocument, font: string): Paragraph[] {
+function skillsParagraphs(doc: ResumeDocument, font: DocxFont): Paragraph[] {
 	const spec = TEMPLATE_REGISTRY[doc.design.template];
 	if (
 		spec.id === "skills-first" &&
@@ -188,7 +192,7 @@ function skillsParagraphs(doc: ResumeDocument, font: string): Paragraph[] {
 function sectionParagraphs(
 	doc: ResumeDocument,
 	section: SectionId,
-	font: string,
+	font: DocxFont,
 ): Paragraph[] {
 	const spec = TEMPLATE_REGISTRY[doc.design.template];
 	const caps = doc.design.typography.headingCase === "caps";
@@ -261,7 +265,7 @@ function sectionParagraphs(
 	return [];
 }
 
-function headerParagraphs(doc: ResumeDocument, font: string): Paragraph[] {
+function headerParagraphs(doc: ResumeDocument, font: DocxFont): Paragraph[] {
 	const spec = TEMPLATE_REGISTRY[doc.design.template];
 	const contact = contactLine(doc);
 	const shade =
@@ -318,7 +322,7 @@ function headerParagraphs(doc: ResumeDocument, font: string): Paragraph[] {
 
 function semanticChildren(
 	doc: ResumeDocument,
-	font: string,
+	font: DocxFont,
 ): Array<Paragraph | Table> {
 	const spec = TEMPLATE_REGISTRY[doc.design.template];
 	const sections = visibleSections(doc);
@@ -354,7 +358,7 @@ function semanticChildren(
 	return [...header, table];
 }
 
-function blockChildren(doc: ResumeDocument, font: string): Paragraph[] {
+function blockChildren(doc: ResumeDocument, font: DocxFont): Paragraph[] {
 	const result = paginate(doc, doc.design, BUNDLED_METRICS);
 	const children: Paragraph[] = [];
 	for (const [index, page] of result.pages.entries()) {
@@ -397,7 +401,7 @@ function blockChildren(doc: ResumeDocument, font: string): Paragraph[] {
 }
 
 export async function renderDocx(doc: ResumeDocument): Promise<Uint8Array> {
-	const font = FACE_DOCX[doc.design.typography.face] ?? FACE_DOCX.times;
+	const font = fontFor(doc);
 	const children = forcesDocxPageBreaks(doc.design.typography.face)
 		? blockChildren(doc, font)
 		: semanticChildren(doc, font);

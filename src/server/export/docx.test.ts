@@ -58,6 +58,40 @@ describe("renderDocx", () => {
 		expect(xml).not.toContain("CERTIFICATIONS");
 	});
 
+	test("Editorial face names the face and a system fallback", async () => {
+		const doc = fixtureDocument({
+			roles: 1,
+			bullets: 1,
+			bulletWords: 8,
+			face: "newsreader",
+		});
+		const xml = await documentXml(await renderDocx(doc));
+		expect(xml).toContain('w:ascii="Newsreader"');
+		expect(xml).toContain('w:cs="Georgia"');
+	});
+
+	test("Flattened editorial DOCX uses only the system face", async () => {
+		const base = fixtureDocument({
+			roles: 1,
+			bullets: 1,
+			bulletWords: 8,
+			face: "newsreader",
+		});
+		const doc = {
+			...base,
+			design: {
+				...base.design,
+				typography: {
+					...base.design.typography,
+					docxFallback: "georgia" as const,
+				},
+			},
+		};
+		const xml = await documentXml(await renderDocx(doc));
+		expect(xml).toContain('w:ascii="Georgia"');
+		expect(xml).not.toContain('w:ascii="Newsreader"');
+	});
+
 	test("Arial names the Arial face on every run", async () => {
 		const doc = fixtureDocument({
 			roles: 1,
