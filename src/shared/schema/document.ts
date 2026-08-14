@@ -1,7 +1,12 @@
 import { z } from "zod";
 import { yearMonthSchema } from "./dates";
 import { defaultDesign, resumeDesignSchema } from "./design";
-import { certificationSchema, contactSchema, educationSchema } from "./profile";
+import {
+	certificationSchema,
+	contactSchema,
+	educationSchema,
+	skillGroupSchema,
+} from "./profile";
 
 /** A compiled line. No citation, no bullet. */
 export const resumeBulletSchema = z.object({
@@ -31,6 +36,14 @@ export const resumeDocumentSchema = z.object({
 	education: z.array(educationSchema.omit({ profileId: true })),
 	certifications: z.array(certificationSchema.omit({ profileId: true })),
 	skills: z.array(z.string().min(1)),
+	skillGroups: z
+		.array(
+			z.object({
+				group: skillGroupSchema.optional(),
+				items: z.array(z.string().min(1)),
+			}),
+		)
+		.optional(),
 });
 
 const legacyDocumentSchema = resumeDocumentSchema

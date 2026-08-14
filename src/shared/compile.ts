@@ -3,7 +3,13 @@ import { defaultDesign, type ResumeDesign } from "./schema/design";
 import type { ResumeBullet, ResumeDocument } from "./schema/document";
 import type { Evidence } from "./schema/evidence";
 import type { StrategyBrief } from "./schema/job";
-import type { Education, Profile, ProfileSkill, Role } from "./schema/profile";
+import type {
+	Education,
+	Profile,
+	ProfileSkill,
+	Role,
+	SkillGroup,
+} from "./schema/profile";
 import { skillMentioned, skillsMatch } from "./skills";
 
 export type BankRole = Role & { evidence: Evidence[] };
@@ -109,12 +115,53 @@ function toRoleBlock(
 	};
 }
 
+const SKILL_GROUP_ORDER: SkillGroup[] = [
+	"technical",
+	"tools",
+	"methodologies",
+	"languages",
+];
+
+function groupSkills(
+	bankSkills: ProfileSkill[],
+	names: string[],
+): NonNullable<ResumeDocument["skillGroups"]> {
+	const byName = new Map(
+		bankSkills.map((skill) => [skill.name.toLowerCase(), skill.group] as const),
+	);
+	const buckets: Record<SkillGroup, string[]> = {
+		technical: [],
+		tools: [],
+		methodologies: [],
+		languages: [],
+	};
+	const leftover: string[] = [];
+	for (const name of names) {
+		const group = byName.get(name.toLowerCase());
+		if (group) buckets[group].push(name);
+		else leftover.push(name);
+	}
+	const groups: NonNullable<ResumeDocument["skillGroups"]> = [];
+	for (const group of SKILL_GROUP_ORDER) {
+		const items = buckets[group];
+		if (items.length > 0) groups.push({ group, items });
+	}
+	if (leftover.length > 0) groups.push({ items: leftover });
+	return groups;
+}
+
 function finishDocument(
 	bank: Bank,
 	experience: ResumeDocument["experience"],
 	design: ResumeDesign,
 	opts: { headline: string; summary?: string; skills?: string[] },
 ): ResumeDocument {
+	const skills = opts.skills ?? [
+		...new Set([
+			...bank.skills.map((skill) => skill.name),
+			...experience.flatMap((role) => role.skillsUsed),
+		]),
+	];
 	return {
 		design,
 		headline: opts.headline,
@@ -145,12 +192,8 @@ function finishDocument(
 			date: item.date,
 			url: item.url,
 		})),
-		skills: opts.skills ?? [
-			...new Set([
-				...bank.skills.map((skill) => skill.name),
-				...experience.flatMap((role) => role.skillsUsed),
-			]),
-		],
+		skills,
+		skillGroups: groupSkills(bank.skills, skills),
 	};
 }
 
