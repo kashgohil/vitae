@@ -5,8 +5,6 @@ import {
 	Scripts,
 } from "@tanstack/react-router";
 import { Toaster } from "#/components/ui/sonner";
-import { ThemeSync } from "#/hooks/use-theme";
-import { themeBootstrapScript } from "#/lib/theme";
 import appCss from "../styles.css?url";
 
 interface MyRouterContext {
@@ -33,23 +31,17 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 				href: appCss,
 			},
 		],
-		scripts: [
-			{
-				children: themeBootstrapScript,
-			},
-		],
 	}),
 	shellComponent: RootDocument,
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
 	return (
-		<html lang="en" data-theme="dark" suppressHydrationWarning>
+		<html lang="en">
 			<head>
 				<HeadContent />
 			</head>
 			<body>
-				<ThemeSync />
 				{children}
 				<Toaster />
 				<Scripts />

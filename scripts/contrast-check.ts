@@ -40,23 +40,25 @@ function contrast(foreground: string, background: string) {
 
 const failures: string[] = [];
 
-function require(foreground: string, background: string, label: string) {
+type Token = keyof typeof palette;
+
+function mustClear(foreground: Token, background: Token) {
 	const ratio = contrast(palette[foreground], palette[background]);
-	const line = `${label}: ${ratio.toFixed(2)}:1`;
+	const line = `${foreground} on ${background}: ${ratio.toFixed(2)}:1`;
 	if (ratio < 4.5) failures.push(line);
 	else console.log(`ok  ${line}`);
 }
 
 for (const ink of bodyInk) {
 	for (const surface of surfaces) {
-		require(ink, surface, `${ink} on ${surface}`);
+		mustClear(ink, surface);
 	}
 }
 
 /* --danger is the one hue in the product, and it only ever labels a destructive
    action — so it has to clear AA as text on paper and as a fill under paper. */
-require("danger", "paper", "danger on paper");
-require("paper", "danger", "paper on danger");
+mustClear("danger", "paper");
+mustClear("paper", "danger");
 
 for (const surface of surfaces) {
 	const ratio = contrast(palette["ink-3"], palette[surface]);

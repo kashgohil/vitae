@@ -5,35 +5,13 @@ import {
 	OctagonXIcon,
 	TriangleAlertIcon,
 } from "lucide-react";
-import { type CSSProperties, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-function useHtmlTheme(): ToasterProps["theme"] {
-	const [theme, setTheme] = useState<ToasterProps["theme"]>("dark");
-
-	useEffect(() => {
-		const root = document.documentElement;
-		const sync = () => {
-			setTheme(root.dataset.theme === "light" ? "light" : "dark");
-		};
-		sync();
-		const observer = new MutationObserver(sync);
-		observer.observe(root, {
-			attributes: true,
-			attributeFilter: ["data-theme"],
-		});
-		return () => observer.disconnect();
-	}, []);
-
-	return theme;
-}
-
 const Toaster = ({ ...props }: ToasterProps) => {
-	const theme = useHtmlTheme();
-
 	return (
 		<Sonner
-			theme={theme}
+			theme="light"
 			className="toaster group"
 			position="bottom-right"
 			duration={10_000}

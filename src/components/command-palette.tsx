@@ -3,7 +3,6 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { useTheme } from "#/hooks/use-theme";
 import { cn } from "#/lib/utils";
 import {
 	exportDraftFn,
@@ -52,7 +51,6 @@ export function CommandPalette() {
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
 	});
-	const { setChoice } = useTheme();
 	const getBank = useServerFn(getBankFn);
 	const listJobs = useServerFn(listJobsFn);
 	const getDraft = useServerFn(getDraftFn);
@@ -278,27 +276,6 @@ export function CommandPalette() {
 					haystack: "switch paper size a4",
 					run: () => persistDesign({ ...design, paperSize: "a4" }),
 				},
-				{
-					id: "theme-system",
-					label: "Theme: System",
-					group: "Theme",
-					haystack: "toggle theme system",
-					run: () => setChoice("system"),
-				},
-				{
-					id: "theme-light",
-					label: "Theme: Light",
-					group: "Theme",
-					haystack: "toggle theme light",
-					run: () => setChoice("light"),
-				},
-				{
-					id: "theme-dark",
-					label: "Theme: Dark",
-					group: "Theme",
-					haystack: "toggle theme dark",
-					run: () => setChoice("dark"),
-				},
 			);
 
 			next.push(
@@ -390,7 +367,6 @@ export function CommandPalette() {
 		router,
 		saveJobDesign,
 		saveProfileDesign,
-		setChoice,
 	]);
 
 	const visible = fuzzyFilter(query, commands, (item) => item.haystack);

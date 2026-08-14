@@ -8,17 +8,10 @@ import {
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuLabel,
-	DropdownMenuRadioGroup,
-	DropdownMenuRadioItem,
 	DropdownMenuSeparator,
-	DropdownMenuSub,
-	DropdownMenuSubContent,
-	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "#/components/ui/dropdown-menu";
-import { useTheme } from "#/hooks/use-theme";
 import { authClient } from "#/lib/auth-client";
-import type { ThemeChoice } from "#/lib/theme";
 import { cn } from "#/lib/utils";
 
 const tabClass =
@@ -40,7 +33,6 @@ function initials(name?: string | null, email?: string | null) {
 
 export function AppShell({ children }: { children: ReactNode }) {
 	const { data: session } = authClient.useSession();
-	const { choice, setChoice } = useTheme();
 	const email = session?.user.email ?? "";
 	const name = session?.user.name;
 
@@ -111,25 +103,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 									{email || "Signed in"}
 								</DropdownMenuLabel>
 								<DropdownMenuSeparator />
-								<DropdownMenuSub>
-									<DropdownMenuSubTrigger>Theme</DropdownMenuSubTrigger>
-									<DropdownMenuSubContent>
-										<DropdownMenuRadioGroup
-											value={choice}
-											onValueChange={(value) => setChoice(value as ThemeChoice)}
-										>
-											<DropdownMenuRadioItem value="system">
-												System
-											</DropdownMenuRadioItem>
-											<DropdownMenuRadioItem value="light">
-												Light
-											</DropdownMenuRadioItem>
-											<DropdownMenuRadioItem value="dark">
-												Dark
-											</DropdownMenuRadioItem>
-										</DropdownMenuRadioGroup>
-									</DropdownMenuSubContent>
-								</DropdownMenuSub>
 								<DropdownMenuItem
 									onSelect={() => {
 										void authClient.signOut({
