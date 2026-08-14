@@ -7,6 +7,11 @@ export function formatYearMonthRange(
 	return `${start} - ${end ?? "Present"}`;
 }
 
+/** A role a writer has only half-filled still reads as a line, not a comma. */
+export function roleHeading(role: { title: string; employer: string }): string {
+	return [role.title.trim(), role.employer.trim()].filter(Boolean).join(", ");
+}
+
 export function contactLine(doc: ResumeDocument): string {
 	const bits = [
 		doc.contact.email,
@@ -31,7 +36,7 @@ export function documentToPlainText(doc: ResumeDocument): string {
 		lines.push("Experience");
 		for (const role of doc.experience) {
 			lines.push(
-				`${role.title}, ${role.employer}`,
+				roleHeading(role),
 				formatYearMonthRange(role.startDate, role.endDate),
 			);
 			if (role.location) lines.push(role.location);

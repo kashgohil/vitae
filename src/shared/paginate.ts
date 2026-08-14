@@ -4,7 +4,7 @@ import {
 	facePair,
 	type MetricsTable,
 } from "./metrics";
-import { contactLine, formatYearMonthRange } from "./plain-text";
+import { contactLine, formatYearMonthRange, roleHeading } from "./plain-text";
 import type { ResumeDesign } from "./schema/design";
 import type { ResumeDocument, ResumeRoleBlock } from "./schema/document";
 import type { SectionId, TemplateSpec } from "./schema/template";
@@ -257,7 +257,7 @@ export function culpritLabel(doc: ResumeDocument, sourceId: string): string {
 	if (sourceId === "skills") return "Skills";
 	if (sourceId === "contact") return "Contact";
 	const role = doc.experience.find((item) => item.roleId === sourceId);
-	if (role) return `${role.title}, ${role.employer}`;
+	if (role) return roleHeading(role);
 	for (const item of doc.experience) {
 		const bullet = item.bullets.find((entry) => entry.id === sourceId);
 		if (bullet) {
@@ -523,9 +523,7 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 		.join(" | ");
 
 	if (engine.condenseRoles) {
-		const line = [`${role.title}, ${role.employer}`, date]
-			.filter(Boolean)
-			.join("  |  ");
+		const line = [roleHeading(role), date].filter(Boolean).join("  |  ");
 		return {
 			kind: "role",
 			role: {
@@ -543,12 +541,11 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 		};
 	}
 
-	const header = pairTitleAndDate(
-		engine,
-		`${role.title}, ${role.employer}`,
-		date,
-		{ titleSize, metaSize, sourceId: role.roleId },
-	);
+	const header = pairTitleAndDate(engine, roleHeading(role), date, {
+		titleSize,
+		metaSize,
+		sourceId: role.roleId,
+	});
 	const bullets = role.bullets.map((bullet) =>
 		makeRun(engine, `-  ${bullet.text}`, {
 			size: engine.size,

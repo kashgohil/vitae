@@ -204,6 +204,18 @@ describe("paginate", () => {
 		expect(serialize(doc)).toMatchSnapshot();
 	});
 
+	test("a role still missing its title reads as a line, not a comma", () => {
+		const doc = fixtureDocument({ roles: 1, bullets: 1, bulletWords: 8 });
+		const role = doc.experience[0];
+		if (!role) throw new Error("fixture lost its role");
+		role.title = "";
+		const texts = paginate(doc, doc.design, BUNDLED_METRICS)
+			.pages.flatMap((page) => page.blocks.map((block) => block.text ?? ""))
+			.filter(Boolean);
+		expect(texts).toContain("Employer 1");
+		expect(texts.some((text) => text.startsWith(","))).toBe(false);
+	});
+
 	const sizes = [1, 3, 6, 9, 12] as const;
 	for (const roles of sizes) {
 		test(`${roles} role(s): headers stay with bullets and no orphan lines`, () => {

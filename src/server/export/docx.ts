@@ -17,7 +17,11 @@ import type { ResumeDocument, SectionId } from "#/shared";
 import { resolveDocxFont } from "#/shared/faces";
 import { BUNDLED_METRICS } from "#/shared/metrics";
 import { paginate } from "#/shared/paginate";
-import { contactLine, formatYearMonthRange } from "#/shared/plain-text";
+import {
+	contactLine,
+	formatYearMonthRange,
+	roleHeading,
+} from "#/shared/plain-text";
 import { forcesDocxPageBreaks, TEMPLATE_REGISTRY } from "#/shared/templates";
 
 type DocxFont =
@@ -114,9 +118,7 @@ function roleParagraphs(
 		return [
 			new Paragraph({
 				children: runs(
-					[`${role.title}, ${role.employer}`, date]
-						.filter(Boolean)
-						.join("  |  "),
+					[roleHeading(role), date].filter(Boolean).join("  |  "),
 					{ bold: true, size: 22, font },
 				),
 				spacing: { after: 80 },
@@ -125,7 +127,7 @@ function roleParagraphs(
 	}
 	const out: Paragraph[] = [
 		new Paragraph({
-			children: runs(`${role.title}, ${role.employer}`, {
+			children: runs(roleHeading(role), {
 				bold: true,
 				size: 22,
 				font,
