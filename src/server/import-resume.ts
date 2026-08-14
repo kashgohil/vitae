@@ -1,7 +1,16 @@
 import mammoth from "mammoth";
 import { extractText } from "unpdf";
 
-import { type ImportProposal, importProposalSchema } from "#/shared";
+import {
+	type ImportExtractor,
+	type ImportItemDecision,
+	type ImportParser,
+	type ImportProposal,
+	importProposalSchema,
+	planImportApply,
+	splitImportedBullet,
+} from "#/shared";
+import { extractNumbers } from "#/shared/lint";
 
 import {
 	addCertification,
@@ -9,6 +18,7 @@ import {
 	addEvidence,
 	addRole,
 	addSkill,
+	loadBank,
 	saveContact,
 } from "./bank";
 import { completeJson, openRouterConfigured } from "./openrouter";
@@ -232,8 +242,10 @@ export async function extractResumeText(input: {
 	text?: string;
 	filename?: string;
 	base64?: string;
-}) {
-	if (input.text?.trim()) return input.text;
+}): Promise<{ text: string; extractor: ImportExtractor }> {
+	if (input.text?.trim()) {
+		return { text: input.text, extractor: "paste" };
+	}
 	if (!input.base64 || !input.filename) {
 		throw new Error("Paste resume text or upload a PDF/DOCX.");
 	}
@@ -241,14 +253,20 @@ export async function extractResumeText(input: {
 	const name = input.filename.toLowerCase();
 	if (name.endsWith(".pdf")) {
 		const { text } = await extractText(bytes, { mergePages: true });
-		return Array.isArray(text) ? text.join("\n") : text;
+		return {
+			text: Array.isArray(text) ? text.join("\n") : text,
+			extractor: "unpdf",
+		};
 	}
 	if (name.endsWith(".docx")) {
 		const result = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
-		return result.value;
+		return { text: result.value, extractor: "mammoth" };
 	}
 	if (name.endsWith(".json")) {
-		return new TextDecoder().decode(bytes);
+		return {
+			text: new TextDecoder().decode(bytes),
+			extractor: "json",
+		};
 	}
 	throw new Error("Use PDF, DOCX, JSON Resume, or pasted text.");
 }
@@ -341,20 +359,29 @@ export async function proposeResume(input: {
 	base64?: string;
 }) {
 	await requireUser();
-	const text = await extractResumeText(input);
+	const { text, extractor } = await extractResumeText(input);
 	if (!text.trim()) throw new Error("No text extracted from that file.");
 	const json = tryJson(text);
 	if (json && typeof json === "object" && json !== null) {
 		const record = json as Record<string, unknown>;
 		if (record.basics || record.work || record.education) {
-			return {
-				proposal: parseJsonResume(json),
-				source: "json-resume" as const,
-			};
+			return wrapProposal(
+				parseJsonResume(json),
+				"json-resume",
+				extractor,
+				input.filename,
+				text,
+			);
 		}
 	}
 	if (!openRouterConfigured()) {
-		return { proposal: proposeFromText(text), source: "heuristic" as const };
+		return wrapProposal(
+			proposeFromText(text),
+			"heuristic",
+			extractor,
+			input.filename,
+			text,
+		);
 	}
 	try {
 		const proposal = await completeJson({
@@ -365,34 +392,60 @@ export async function proposeResume(input: {
 			schema: proposalJsonSchema,
 			parse: coerceProposal,
 		});
-		return { proposal, source: "openrouter" as const };
+		return wrapProposal(
+			proposal,
+			"openrouter",
+			extractor,
+			input.filename,
+			text,
+		);
 	} catch {
-		return { proposal: proposeFromText(text), source: "heuristic" as const };
+		return wrapProposal(
+			proposeFromText(text),
+			"heuristic",
+			extractor,
+			input.filename,
+			text,
+		);
 	}
 }
 
-function splitBullet(text: string) {
-	const trimmed = text.replace(/^[-•*]\s*/, "").trim();
-	const [action, ...rest] = trimmed.split(/\s+/);
+function wrapProposal(
+	proposal: ImportProposal,
+	parser: ImportParser,
+	extractor: ImportExtractor,
+	filename: string | undefined,
+	sourceText: string,
+) {
 	return {
-		action: action || "Did",
-		object: rest.join(" ") || trimmed,
+		proposal,
+		parser,
+		extractor,
+		filename,
+		sourceText,
+		source: parser,
 	};
 }
 
-export async function applyImport(proposal: ImportProposal) {
-	if (proposal.contact.fullName && proposal.contact.email) {
+export async function applyImport(
+	proposal: ImportProposal,
+	decisions: Record<string, ImportItemDecision> = {},
+) {
+	const plan = planImportApply(proposal, decisions);
+	if (plan.contact?.fullName && plan.contact.email) {
+		const existing = await loadBank();
 		await saveContact({
-			fullName: proposal.contact.fullName,
-			headline: proposal.contact.headline,
-			email: proposal.contact.email,
-			phone: proposal.contact.phone,
-			city: proposal.contact.city,
-			region: proposal.contact.region,
-			links: [],
+			fullName: plan.contact.fullName,
+			headline: plan.contact.headline ?? existing?.profile.headline,
+			email: plan.contact.email,
+			phone: plan.contact.phone ?? existing?.profile.phone,
+			city: plan.contact.city ?? existing?.profile.city,
+			region: plan.contact.region ?? existing?.profile.region,
+			country: existing?.profile.country,
+			links: existing?.profile.links ?? [],
 		});
 	}
-	for (const role of proposal.roles) {
+	for (const role of plan.roles) {
 		const roleId = await addRole({
 			employer: role.employer,
 			title: role.title,
@@ -402,24 +455,31 @@ export async function applyImport(proposal: ImportProposal) {
 			register: "mid",
 		});
 		for (const bullet of role.bullets) {
-			const { action, object } = splitBullet(bullet);
+			const { action, object } = splitImportedBullet(bullet.text);
 			await addEvidence({
 				roleId,
 				action,
 				object,
 				method: [],
 				skills: [],
-				confirmed: false,
+				confirmed: bullet.confirmed,
+				result: bullet.baseline
+					? {
+							metric: extractNumbers(bullet.text)[0] ?? bullet.baseline,
+							baseline: bullet.baseline,
+							source: "user",
+						}
+					: undefined,
 			});
 		}
 	}
-	for (const item of proposal.education) {
+	for (const item of plan.education) {
 		await addEducation(item);
 	}
-	for (const item of proposal.certifications) {
+	for (const item of plan.certifications) {
 		await addCertification(item);
 	}
-	for (const name of proposal.skills) {
+	for (const name of plan.skills) {
 		await addSkill({ name, group: "technical" });
 	}
 	return { ok: true as const };

@@ -4,7 +4,7 @@ import {
 	coerceResumeDocument,
 	companyRegisterSchema,
 	evidenceResultSchema,
-	importProposalSchema,
+	importApplyInputSchema,
 	profileLinkSchema,
 	resolveDesign,
 	resumeDesignSchema,
@@ -579,7 +579,7 @@ export const proposeImportFn = createServerFn({ method: "POST" })
 	});
 
 export const applyImportFn = createServerFn({ method: "POST" })
-	.validator(z.object({ proposal: importProposalSchema }))
+	.validator(importApplyInputSchema)
 	.handler(async ({ data }) => {
-		return applyImport(data.proposal);
+		return applyImport(data.proposal, data.decisions);
 	});
