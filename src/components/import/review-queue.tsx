@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
-import { Separator } from "#/components/ui/separator";
 import { cn } from "#/lib/utils";
 import { applyImportFn } from "#/server/functions";
 import type {
@@ -149,7 +148,7 @@ export function ImportReviewQueue({
 		return (
 			<div className="import-workspace">
 				<nav className="import-rail" aria-label="Import sections">
-					<p className="px-2.5 text-[12px] text-[var(--ink-2)]">Import</p>
+					<p className="rail-note font-semibold text-[var(--ink)]">Import</p>
 				</nav>
 				<main className="import-editor">
 					<p className="text-[14px] text-[var(--ink-2)]">
@@ -169,18 +168,17 @@ export function ImportReviewQueue({
 	return (
 		<div className="import-workspace">
 			<nav className="import-rail" aria-label="Import sections">
-				<p className="px-2.5 text-[12px] text-[var(--ink-2)]">Import</p>
+				<p className="rail-note font-semibold text-[var(--ink)]">Import</p>
 				{progress.map((entry) => {
 					const done = entry.done === entry.total;
 					return (
 						<button
 							key={entry.section}
 							type="button"
-							className={cn(
-								"flex h-8 w-full items-center justify-between px-2.5 text-left text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)]",
-								activeSection === entry.section &&
-									"bg-[var(--surface-2)] text-[var(--ink)]",
-							)}
+							className="rail-item w-full"
+							aria-current={
+								activeSection === entry.section ? "page" : undefined
+							}
 							onClick={() => {
 								const first = items.findIndex(
 									(item) => item.section === entry.section,
@@ -203,13 +201,13 @@ export function ImportReviewQueue({
 						</button>
 					);
 				})}
-				<Separator className="my-2" />
-				<p className="px-2.5 text-[12px] leading-[1.5] text-[var(--ink-2)]">
+				<div className="rail-sep" />
+				<p className="rail-note">
 					{filename ?? "Pasted text"}
 					<br />
 					{extractorLabel(extractor)}
 				</p>
-				<p className="import-rail-foot mt-auto px-2.5 pt-4 text-[12px] text-[var(--ink-2)] tabular-nums">
+				<p className="import-rail-foot rail-note mt-auto pt-4 tabular-nums">
 					{reviewed} of {items.length} reviewed
 				</p>
 			</nav>

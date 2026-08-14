@@ -1,16 +1,11 @@
 import { Link } from "@tanstack/react-router";
 
+import { Mark } from "#/components/ui/mark";
 import { SaveStatus } from "#/components/ui/save-status";
-import { Separator } from "#/components/ui/separator";
 import { useSaveStatus } from "#/hooks/use-autosave";
-import { cn } from "#/lib/utils";
 import type { Bank } from "#/shared/compile";
 
 import { contactComplete, type ProfileSection, reviewCount } from "./helpers";
-
-const itemClass =
-	"flex h-8 w-full items-center justify-between gap-2 px-2.5 text-left text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)] no-underline";
-const itemActiveClass = "bg-[var(--surface-2)] text-[var(--ink)]";
 
 export function SectionRail({
 	bank,
@@ -58,28 +53,28 @@ export function SectionRail({
 				label="Skills"
 				meta={String(bank?.skills.length ?? 0)}
 			/>
-			<Separator className="my-2" />
+			<div className="rail-sep" />
 			<Link
 				to="/profile"
 				search={{ review: 1 }}
-				className={cn(itemClass, review && itemActiveClass)}
+				className="rail-item"
+				aria-current={review ? "page" : undefined}
 			>
 				Needs review
-				<span
-					className={cn(
-						"tabular-nums text-[12px]",
-						pending > 0
-							? "font-semibold text-[var(--ink)]"
-							: "text-[var(--ink-2)]",
-					)}
-				>
-					{pending}
-				</span>
+				{pending > 0 ? (
+					<Mark density="review" label="awaiting review">
+						{pending}
+					</Mark>
+				) : (
+					<span className="tabular-nums text-[12px] text-[var(--ink-2)]">
+						0
+					</span>
+				)}
 			</Link>
-			<Link to="/import" className={itemClass}>
+			<Link to="/import" className="rail-item">
 				Import a resume
 			</Link>
-			<div className="profile-rail-foot mt-auto pt-4">
+			<div className="profile-rail-foot mt-auto px-3 pt-4">
 				<SaveStatus state={state} onRetry={retry} />
 			</div>
 		</nav>
@@ -103,11 +98,12 @@ function RailLink({
 		<Link
 			to="/profile"
 			search={{ section }}
-			className={cn(itemClass, active && itemActiveClass)}
+			className="rail-item"
+			aria-current={active ? "page" : undefined}
 		>
 			{label}
 			{meta ? (
-				<span className="tabular-nums text-[12px] text-[var(--ink-3)]">
+				<span className="tabular-nums text-[12px] text-[var(--ink-2)]">
 					{meta}
 					{metaLabel ? <span className="sr-only"> {metaLabel}</span> : null}
 				</span>

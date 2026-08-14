@@ -14,10 +14,8 @@ import {
 import { authClient } from "#/lib/auth-client";
 import { cn } from "#/lib/utils";
 
-const tabClass =
-	"px-2.5 py-1 text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)] no-underline";
-const tabActiveClass =
-	"px-2.5 py-1 text-[13px] font-medium tracking-[-0.006em] bg-[var(--surface-2)] text-[var(--ink)] no-underline";
+const tabClass = "app-tab";
+const tabActiveClass = "app-tab app-tab-on";
 
 function initials(name?: string | null, email?: string | null) {
 	const fromName = name
@@ -38,15 +36,21 @@ export function AppShell({ children }: { children: ReactNode }) {
 
 	return (
 		<div>
-			<header className="border-b border-[var(--hairline)] bg-[var(--surface)]">
-				<div className="flex h-[42px] items-center gap-4 px-4">
-					<Link to="/profile" className="flex items-center gap-2 no-underline">
-						<span className="size-2 bg-[var(--ink)]" aria-hidden />
-						<span className="text-[13px] font-medium tracking-[-0.006em]">
-							Vitae
+			<header className="app-bar">
+				<div className="flex h-[42px] items-stretch gap-4 px-4">
+					<Link
+						to="/profile"
+						className="flex items-center gap-2 self-center no-underline"
+					>
+						<span
+							className="size-3 border border-[var(--ink)] bg-[var(--ink)] shadow-[2px_2px_0_var(--bevel-lo)]"
+							aria-hidden
+						/>
+						<span className="text-[13px] font-semibold tracking-[0.02em]">
+							VITAE
 						</span>
 					</Link>
-					<nav className="flex items-center gap-1">
+					<nav className="flex items-end">
 						<Link
 							to="/profile"
 							className={tabClass}
@@ -63,7 +67,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 							Applications
 						</Link>
 					</nav>
-					<div className="ml-auto flex items-center gap-3">
+					<div className="ml-auto flex items-center gap-3 self-center">
 						<Button
 							type="button"
 							variant="ghost"

@@ -286,9 +286,101 @@ pre code {
 .import-rail {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
+  background: var(--chrome);
   border-right: 1px solid var(--hairline);
-  padding: 16px 8px;
+  padding: 12px 0;
+}
+
+/*
+ * A rail item is a folder tab. The selected one is paper-coloured and breaks
+ * the rail's right border so it joins the panel it opens -- the selection is
+ * the join, not a marker sitting beside the label. No accent rail, ever.
+ */
+.rail-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-left: 0;
+  border-right: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.006em;
+  text-align: left;
+  text-decoration: none;
+}
+
+.rail-item:hover {
+  color: var(--ink);
+}
+
+.rail-item[aria-current] {
+  position: relative;
+  z-index: 1;
+  margin-right: -1px;
+  padding-right: 13px;
+  border-color: var(--ink);
+  border-right: 1px solid var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.rail-sep {
+  height: 1px;
+  margin: 8px 12px;
+  background: var(--bevel-lo);
+  box-shadow: 0 1px 0 var(--bevel-hi);
+}
+
+.rail-note {
+  margin: 0;
+  padding: 0 12px;
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/*
+ * The top bar is chrome, and its tabs use the same joinery as the rail: the
+ * open one is paper-coloured and breaks the bar's bottom rule to meet the
+ * workspace under it.
+ */
+.app-bar {
+  background: var(--chrome);
+  border-bottom: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 var(--bevel-hi);
+}
+
+.app-tab {
+  display: flex;
+  align-items: center;
+  margin-bottom: -1px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: -0.006em;
+  text-decoration: none;
+}
+
+.app-tab:hover {
+  color: var(--ink);
+}
+
+.app-tab-on {
+  border-color: var(--ink);
+  border-bottom: 1px solid var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .profile-editor,
@@ -389,11 +481,32 @@ pre code {
   .import-rail {
     flex-direction: row;
     flex-wrap: nowrap;
-    align-items: center;
+    align-items: stretch;
+    gap: 0;
     overflow-x: auto;
     border-right: 0;
     border-bottom: 1px solid var(--hairline);
-    padding: 8px;
+    padding: 8px 8px 0;
+  }
+
+  /* Laid out in a row, the tab joins the panel below it instead of beside it. */
+  .rail-item {
+    border: 1px solid transparent;
+    border-bottom: 0;
+  }
+
+  .rail-item[aria-current] {
+    margin-right: 0;
+    margin-bottom: -1px;
+    padding-right: 12px;
+    border-right: 1px solid var(--ink);
+    border-bottom: 1px solid var(--paper);
+  }
+
+  .rail-sep {
+    width: 1px;
+    height: auto;
+    margin: 4px 8px;
   }
 
   .profile-rail-foot,

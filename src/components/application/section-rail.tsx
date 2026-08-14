@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 
 import { SaveStatus } from "#/components/ui/save-status";
-import { Separator } from "#/components/ui/separator";
 import { useSaveStatus } from "#/hooks/use-autosave";
 import { cn } from "#/lib/utils";
 import type { ReadyChecklist, StrategyBrief } from "#/shared";
@@ -12,10 +11,6 @@ import {
 	failingCheckCount,
 	requirementCount,
 } from "./helpers";
-
-const itemClass =
-	"flex h-8 w-full items-center justify-between gap-2 px-2.5 text-left text-[13px] font-medium tracking-[-0.006em] text-[var(--ink-2)] no-underline";
-const itemActiveClass = "bg-[var(--surface-2)] text-[var(--ink)]";
 
 type DraftLike = {
 	document: { experience: Array<{ bullets: unknown[] }> };
@@ -51,7 +46,7 @@ export function SectionRail({
 
 	return (
 		<nav className="application-rail" aria-label="Application sections">
-			<p className="mb-2 px-2.5 text-[12px] leading-[1.5] text-[var(--ink-2)]">
+			<p className="rail-note mb-2 font-semibold text-[var(--ink)]">
 				{heading}
 			</p>
 			<RailLink
@@ -84,15 +79,15 @@ export function SectionRail({
 				meta={String(failingCheckCount(draft?.checklist))}
 				warn={failingCheckCount(draft?.checklist) > 0}
 			/>
-			<Separator className="my-2" />
-			<p className="px-2.5 py-1 text-[12px] text-[var(--ink-3)]">Gaps</p>
+			<div className="rail-sep" />
+			<p className="rail-note pb-1 font-semibold">Gaps</p>
 			{gaps.length === 0 ? (
-				<p className="px-2.5 text-[12px] text-[var(--ink-3)]">None</p>
+				<p className="rail-note">None</p>
 			) : (
 				gaps.map((gap) => (
 					<div
 						key={gap.skill}
-						className="flex h-8 items-center justify-between gap-2 px-2.5 text-[13px] tracking-[-0.006em] text-[var(--ink-2)]"
+						className="flex h-[30px] items-center justify-between gap-2 px-3 text-[13px] tracking-[-0.006em] text-[var(--ink-2)]"
 					>
 						<span className="min-w-0 truncate">{gap.skill}</span>
 						<span
@@ -108,7 +103,7 @@ export function SectionRail({
 					</div>
 				))
 			)}
-			<div className="application-rail-foot mt-auto pt-4">
+			<div className="application-rail-foot mt-auto px-3 pt-4">
 				<SaveStatus state={state} onRetry={retry} />
 			</div>
 		</nav>
@@ -137,7 +132,8 @@ function RailLink({
 			to="/applications/$applicationId"
 			params={{ applicationId }}
 			search={{ section }}
-			className={cn(itemClass, active && itemActiveClass)}
+			className="rail-item"
+			aria-current={active ? "page" : undefined}
 		>
 			{label}
 			{meta ? (
