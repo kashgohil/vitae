@@ -46,6 +46,7 @@ import {
 	getJob,
 	listJobs,
 	refreshBrief,
+	restoreJob,
 	saveBrief,
 } from "./jobs";
 import { getSession } from "./session";
@@ -415,6 +416,13 @@ export const deleteJobFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: z.string().min(1) }))
 	.handler(async ({ data }) => {
 		await deleteJob(data.id);
+		return { ok: true as const };
+	});
+
+export const restoreJobFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await restoreJob(data.id);
 		return { ok: true as const };
 	});
 

@@ -198,6 +198,7 @@ export const jobs = pgTable(
 			.defaultNow()
 			.$onUpdate(() => new Date())
 			.notNull(),
+		deletedAt: timestamp("deleted_at"),
 	},
 	(table) => [index("jobs_profileId_idx").on(table.profileId)],
 );

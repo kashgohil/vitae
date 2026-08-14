@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNull } from "drizzle-orm";
 
 import type { JobProfile, StrategyBrief } from "#/shared";
 import { draftBrief } from "#/shared/brief";
@@ -6,7 +6,7 @@ import { draftBrief } from "#/shared/brief";
 import { analyzeJob } from "./analyze-job";
 import { loadBank, requireProfile } from "./bank";
 import { db } from "./db";
-import { jobs, profiles, strategyBriefs } from "./db/schema";
+import { documentVersions, jobs, profiles, strategyBriefs } from "./db/schema";
 import { requireUser } from "./session";
 
 function newId() {
@@ -20,6 +20,8 @@ export type JobRecord = {
 	rawJd: string;
 	jobProfile?: JobProfile;
 	createdAt: string;
+	updatedAt: string;
+	draftReady: boolean;
 	brief: {
 		id: string;
 		content: StrategyBrief;
@@ -35,11 +37,19 @@ export async function listJobs() {
 	});
 	if (!profile) return [];
 	const rows = await db.query.jobs.findMany({
-		where: eq(jobs.profileId, profile.id),
+		where: and(eq(jobs.profileId, profile.id), isNull(jobs.deletedAt)),
 		orderBy: [desc(jobs.createdAt)],
 		with: {
 			briefs: {
 				orderBy: [desc(strategyBriefs.createdAt)],
+			},
+			versions: {
+				orderBy: [desc(documentVersions.createdAt)],
+				limit: 1,
+				columns: {
+					ready: true,
+					createdAt: true,
+				},
 			},
 		},
 	});
@@ -49,10 +59,22 @@ export async function listJobs() {
 export async function getJob(id: string) {
 	const profile = await requireProfile();
 	const row = await db.query.jobs.findFirst({
-		where: and(eq(jobs.id, id), eq(jobs.profileId, profile.id)),
+		where: and(
+			eq(jobs.id, id),
+			eq(jobs.profileId, profile.id),
+			isNull(jobs.deletedAt),
+		),
 		with: {
 			briefs: {
 				orderBy: [desc(strategyBriefs.createdAt)],
+			},
+			versions: {
+				orderBy: [desc(documentVersions.createdAt)],
+				limit: 1,
+				columns: {
+					ready: true,
+					createdAt: true,
+				},
 			},
 		},
 	});
@@ -63,9 +85,14 @@ export async function getJob(id: string) {
 function toRecord(
 	row: typeof jobs.$inferSelect & {
 		briefs?: Array<typeof strategyBriefs.$inferSelect>;
+		versions?: Array<{ ready: boolean; createdAt: Date }>;
 	},
 ): JobRecord {
 	const brief = row.briefs?.[0];
+	const version = row.versions?.[0];
+	const latest = [row.updatedAt, brief?.updatedAt, version?.createdAt]
+		.filter((value): value is Date => Boolean(value))
+		.sort((left, right) => right.getTime() - left.getTime())[0];
 	return {
 		id: row.id,
 		title: row.title ?? undefined,
@@ -73,6 +100,8 @@ function toRecord(
 		rawJd: row.rawJd,
 		jobProfile: row.jobProfile ?? undefined,
 		createdAt: row.createdAt.toISOString(),
+		updatedAt: (latest ?? row.updatedAt).toISOString(),
+		draftReady: version?.ready ?? false,
 		brief: brief
 			? {
 					id: brief.id,
@@ -164,6 +193,22 @@ export async function approveBrief(jobId: string) {
 export async function deleteJob(id: string) {
 	const profile = await requireProfile();
 	await db
-		.delete(jobs)
-		.where(and(eq(jobs.id, id), eq(jobs.profileId, profile.id)));
+		.update(jobs)
+		.set({ deletedAt: new Date() })
+		.where(
+			and(
+				eq(jobs.id, id),
+				eq(jobs.profileId, profile.id),
+				isNull(jobs.deletedAt),
+			),
+		);
+}
+
+export async function restoreJob(id: string) {
+	const profile = await requireProfile();
+	const row = await db.query.jobs.findFirst({
+		where: and(eq(jobs.id, id), eq(jobs.profileId, profile.id)),
+	});
+	if (!row) throw new Error("Job not found.");
+	await db.update(jobs).set({ deletedAt: null }).where(eq(jobs.id, id));
 }
