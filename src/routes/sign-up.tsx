@@ -32,9 +32,9 @@ function SignUpPage() {
 		<>
 			<SiteHeader />
 			<main className="page-wrap py-16">
-				<Card className="mx-auto max-w-md shadow-none">
+				<Card className="floating mx-auto max-w-md">
 					<CardHeader>
-						<CardTitle className="text-[32px] leading-[1.05] font-semibold tracking-[-0.038em]">
+						<CardTitle className="text-[26px] leading-[1.1] font-semibold tracking-[-0.026em]">
 							Create account
 						</CardTitle>
 					</CardHeader>

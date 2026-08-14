@@ -260,6 +260,11 @@ pre code {
   margin-inline: auto;
 }
 
+/* The document face, for chrome that is standing in for the resume itself. */
+.doc-face {
+  font-family: "Vitae Source Serif", Georgia, serif;
+}
+
 .field-label {
   display: block;
   margin-bottom: 0.35rem;

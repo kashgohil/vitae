@@ -7,12 +7,15 @@ export function SiteHeader() {
 	const { data: session } = authClient.useSession();
 
 	return (
-		<header className="border-b border-[var(--hairline)] bg-[var(--surface)]">
+		<header className="app-bar">
 			<div className="page-wrap flex h-[42px] items-center justify-between">
 				<Link to="/" className="flex items-center gap-2 no-underline">
-					<span className="size-2 bg-[var(--ink)]" aria-hidden />
-					<span className="text-[13px] font-medium tracking-[-0.006em]">
-						Vitae
+					<span
+						className="size-3 border border-[var(--ink)] bg-[var(--ink)] shadow-[2px_2px_0_var(--bevel-lo)]"
+						aria-hidden
+					/>
+					<span className="text-[13px] font-semibold tracking-[0.02em]">
+						VITAE
 					</span>
 				</Link>
 				<nav className="flex items-center gap-2">
