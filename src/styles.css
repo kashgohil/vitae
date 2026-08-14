@@ -455,14 +455,27 @@ pre code {
  * itself. One page-long scrollbar would drag the rail and the preview out of
  * view while you are still editing the middle column.
  */
+/*
+ * The shell owns the viewport height and the workspace takes what is left, so
+ * nothing has to subtract the bar's height and get it wrong by the width of its
+ * border -- which is exactly how a one-pixel page scrollbar appears under three
+ * columns that each scroll themselves.
+ */
+.app-frame {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  overflow: hidden;
+}
+
 .profile-workspace,
 .application-workspace,
 .import-workspace {
   display: grid;
   /* Editor and preview split what the rail leaves, so the page is always half
-     the workspace and scales itself to that -- there is nothing to zoom. */
+     the workspace and scales itself to that. */
   grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr);
-  height: calc(100vh - var(--bar-h));
+  flex: 1;
   min-height: 0;
   overflow: hidden;
 }
@@ -548,7 +561,8 @@ pre code {
 }
 
 .app-bar-inner {
-  height: var(--bar-h);
+  /* The 1px bottom border is part of --bar-h, not on top of it. */
+  height: calc(var(--bar-h) - 1px);
   padding: 0 16px;
 }
 
@@ -642,7 +656,8 @@ pre code {
 .preview-scroll {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   padding: 0 12px 12px;
 }
 
@@ -697,6 +712,7 @@ pre code {
   .application-workspace,
   .import-workspace {
     grid-template-columns: 190px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .profile-preview,
@@ -727,7 +743,11 @@ pre code {
   .profile-workspace,
   .application-workspace,
   .import-workspace {
+    /* Stacked, the rail takes what it needs and the editor takes the rest --
+       without the explicit rows both would be auto and the editor would be
+       clipped by the workspace rather than scrolling inside it. */
     grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
   .profile-workspace[data-preview="open"] .profile-preview,
@@ -779,15 +799,13 @@ pre code {
 
 /*
  * The area is the column, and it is the container the page scales against:
- * --paper-scale is set from 100cqw, so Fit fills the column with no JS. The
- * stack is the page at that scale, so it can be wider than the column when
- * zoomed past it and the preview scrolls. "safe" keeps the near edge reachable
- * instead of centring it out of view.
+ * --paper-scale is set from 100cqw, so the page always fills the column with
+ * no JS and can never be wider than it.
  */
 .paper-area {
   container-type: inline-size;
   display: grid;
-  justify-items: safe center;
+  justify-items: center;
   width: 100%;
 }
 

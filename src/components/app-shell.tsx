@@ -36,7 +36,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 	const name = session?.user.name;
 
 	return (
-		<div>
+		<div className="app-frame">
 			<header className="app-bar">
 				<div className="app-bar-inner grid grid-cols-[1fr_auto_1fr] items-center gap-5">
 					<Link to="/profile" className="wordmark">

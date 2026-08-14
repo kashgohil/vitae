@@ -16,8 +16,6 @@ import {
 } from "#/shared/paginate";
 import { paperSizeLabel } from "#/shared/paper-size";
 
-export type PaperZoom = "fit" | 1 | 1.5;
-
 /** Breathing room between the page and the edge of its column. */
 const PAGE_GUTTER = 16;
 
@@ -31,14 +29,12 @@ export function paginateDocument(
 export function ResumePaper({
 	document,
 	design,
-	zoom,
 	culprits = [],
 	focusedSourceId,
 	compiling = false,
 }: {
 	document: ResumeDocument | null;
 	design: ResumeDesign;
-	zoom: PaperZoom;
 	culprits?: string[];
 	focusedSourceId?: string | null;
 	compiling?: boolean;
@@ -55,20 +51,14 @@ export function ResumePaper({
 	const geom = PAGE_GEOMETRY[design.paperSize];
 
 	/*
-	 * Fit fills the column -- a page floating in the middle of a half-width
-	 * preview is wasted space, not restraint.
-	 *
-	 * The scale is a container query, not a measurement: --paper-scale divides
-	 * the column's own width by the page width, so there is no ResizeObserver,
-	 * no re-render on resize, and no first paint at the wrong size before an
-	 * effect corrects it. A fixed zoom just overrides the same variable.
+	 * The page always fills its column. The scale is a container query, not a
+	 * measurement: --paper-scale divides the column's own width by the page
+	 * width, so there is no ResizeObserver, no re-render on resize, and no
+	 * first paint at the wrong size before an effect corrects it.
 	 */
 	/* Divided by a length, not a number: length / length is what yields the
 	   plain number scale() needs. Dividing by 612 would give back a length. */
-	const scaleVar =
-		zoom === "fit"
-			? `calc((100cqw - ${PAGE_GUTTER}px) / ${geom.width}px)`
-			: String(zoom);
+	const scaleVar = `calc((100cqw - ${PAGE_GUTTER}px) / ${geom.width}px)`;
 
 	return (
 		<div

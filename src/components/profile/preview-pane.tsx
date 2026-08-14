@@ -3,11 +3,7 @@ import { useEffect, useState } from "react";
 
 import { AtsChip, DesignPopover } from "#/components/resume/design-popover";
 import { DocxExportNote } from "#/components/resume/docx-export-note";
-import {
-	type PaperZoom,
-	paginateDocument,
-	ResumePaper,
-} from "#/components/resume/paper";
+import { paginateDocument, ResumePaper } from "#/components/resume/paper";
 import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
@@ -45,7 +41,6 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 	const [design, setDesign] = useState<ResumeDesign>(
 		() => incoming ?? defaultDesign(),
 	);
-	const [zoom, setZoom] = useState<PaperZoom>("fit");
 	const [focused, setFocused] = useState<string | null>(null);
 	const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
 	const [error, setError] = useState<string | null>(null);
@@ -122,8 +117,6 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 						/>
 					) : null}
 					<PaperToolbar
-						zoom={zoom}
-						onZoom={setZoom}
 						paperSize={design.paperSize}
 						onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
 					/>
@@ -142,7 +135,6 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 				<ResumePaper
 					document={compiled}
 					design={design}
-					zoom={zoom}
 					culprits={result?.fit.culprits}
 					focusedSourceId={focused}
 				/>

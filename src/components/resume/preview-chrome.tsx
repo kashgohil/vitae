@@ -12,14 +12,6 @@ import {
 import { type PaperSize, paperSizeLabel } from "#/shared/paper-size";
 import { TEMPLATE_REGISTRY } from "#/shared/templates";
 
-import type { PaperZoom } from "./paper";
-
-const ZOOM_OPTIONS: Array<{ value: PaperZoom; label: string }> = [
-	{ value: "fit", label: "Fit" },
-	{ value: 1, label: "100%" },
-	{ value: 1.5, label: "150%" },
-];
-
 export function usePreviewMode() {
 	const [mode, setMode] = useState<"closed" | "open" | "full">("closed");
 
@@ -46,47 +38,27 @@ export function usePreviewMode() {
 }
 
 export function PaperToolbar({
-	zoom,
-	onZoom,
 	paperSize,
 	onPaperSize,
 }: {
-	zoom: PaperZoom;
-	onZoom: (zoom: PaperZoom) => void;
 	paperSize: PaperSize;
 	onPaperSize: (size: PaperSize) => void;
 }) {
 	return (
-		<>
-			<fieldset className="segmented" aria-label="Zoom">
-				{ZOOM_OPTIONS.map((option) => (
-					<Button
-						key={String(option.value)}
-						type="button"
-						size="sm"
-						variant="secondary"
-						onClick={() => onZoom(option.value)}
-						aria-pressed={zoom === option.value}
-					>
-						{option.label}
-					</Button>
-				))}
-			</fieldset>
-			<fieldset className="segmented" aria-label="Paper size">
-				{(["letter", "a4"] as const).map((size) => (
-					<Button
-						key={size}
-						type="button"
-						size="sm"
-						variant="secondary"
-						onClick={() => onPaperSize(size)}
-						aria-pressed={paperSize === size}
-					>
-						{paperSizeLabel(size)}
-					</Button>
-				))}
-			</fieldset>
-		</>
+		<fieldset className="segmented" aria-label="Paper size">
+			{(["letter", "a4"] as const).map((size) => (
+				<Button
+					key={size}
+					type="button"
+					size="sm"
+					variant="secondary"
+					onClick={() => onPaperSize(size)}
+					aria-pressed={paperSize === size}
+				>
+					{paperSizeLabel(size)}
+				</Button>
+			))}
+		</fieldset>
 	);
 }
 
