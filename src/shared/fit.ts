@@ -4,32 +4,26 @@ import type {
 	ResumeDocument,
 	SkillFitStatus,
 } from "./index";
+import { skillMentioned, skillsMatch } from "./skills";
 
-function normalize(value: string) {
-	return value.toLowerCase().replace(/[^a-z0-9+#.]/g, "");
-}
-
-function contains(text: string, term: string) {
-	const needle = normalize(term);
-	if (!needle) return false;
-	return (
-		normalize(text).includes(needle) ||
-		text.toLowerCase().includes(term.toLowerCase())
-	);
-}
-
-function skillStatus(doc: ResumeDocument, skill: string): SkillFitStatus {
-	const inList = doc.skills.some((item) => contains(item, skill));
+function skillStatus(
+	doc: ResumeDocument,
+	skill: string,
+	pairs: { full: string; short: string }[],
+): SkillFitStatus {
+	const inList = doc.skills.some((item) => skillsMatch(item, skill, pairs));
 	const current = doc.experience.some(
 		(role) =>
 			role.endDate === null &&
-			(role.skillsUsed.some((item) => contains(item, skill)) ||
-				role.bullets.some((bullet) => contains(bullet.text, skill))),
+			(role.skillsUsed.some((item) => skillsMatch(item, skill, pairs)) ||
+				role.bullets.some((bullet) =>
+					skillMentioned(bullet.text, skill, pairs),
+				)),
 	);
 	const inRole = doc.experience.some(
 		(role) =>
-			role.skillsUsed.some((item) => contains(item, skill)) ||
-			role.bullets.some((bullet) => contains(bullet.text, skill)),
+			role.skillsUsed.some((item) => skillsMatch(item, skill, pairs)) ||
+			role.bullets.some((bullet) => skillMentioned(bullet.text, skill, pairs)),
 	);
 	if (current) return "present-with-recency";
 	if (inRole || inList) return "present";
@@ -75,24 +69,27 @@ const MANAGEMENT =
 	/\b(led|managed|directed|oversaw)\b|\bteam of \d+|\b\d+[-\s]person\b/i;
 
 export function scoreJobFit(doc: ResumeDocument, job: JobProfile): JobFit {
+	const pairs = job.acronymPairs;
 	return {
 		requiredSkills: job.requiredSkills.map((skill) => ({
 			skill,
-			status: skillStatus(doc, skill),
+			status: skillStatus(doc, skill, pairs),
 		})),
 		preferredSkills: job.preferredSkills.map((skill) => ({
 			skill,
-			status: skillStatus(doc, skill),
+			status: skillStatus(doc, skill, pairs),
 		})),
 		titleFamily: titleFamily(doc, job),
 		seniorityAligned: seniorityAligned(doc, job),
 		certifications: job.hardFilters.certifications.map((name) => ({
 			name,
-			present: doc.certifications.some((item) => contains(item.name, name)),
+			present: doc.certifications.some((item) =>
+				skillsMatch(item.name, name, pairs),
+			),
 		})),
 		educationMeetsFilter: job.hardFilters.degree
 			? doc.education.some((item) =>
-					contains(
+					skillMentioned(
 						[item.degree, item.field, item.institution]
 							.filter(Boolean)
 							.join(" "),

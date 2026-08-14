@@ -7,6 +7,7 @@ import type {
 import type { Evidence } from "./schema/evidence";
 import type { StrategyBrief } from "./schema/job";
 import type { Education, Profile, ProfileSkill, Role } from "./schema/profile";
+import { skillMentioned, skillsMatch } from "./skills";
 
 export type BankRole = Role & { evidence: Evidence[] };
 
@@ -35,10 +36,6 @@ function sentence(text: string) {
 	const trimmed = text.trim().replace(/\.+$/, "");
 	if (!trimmed) return "";
 	return `${trimmed.slice(0, 1).toUpperCase()}${trimmed.slice(1)}.`;
-}
-
-function normalize(value: string) {
-	return value.toLowerCase().replace(/[^a-z0-9+#.]/g, "");
 }
 
 export function compileEvidenceBullet(evidence: Evidence): string {
@@ -70,14 +67,11 @@ export function compileEvidenceBulletWithTerms(
 	extraTerms: string[],
 ): string {
 	let text = compileEvidenceBullet(evidence);
-	const allowed = new Set(
-		[...evidence.method, ...evidence.skills].map((term) => term.toLowerCase()),
-	);
-	const lower = text.toLowerCase();
+	const allowed = [...evidence.method, ...evidence.skills];
 	for (const term of extraTerms) {
 		if (
-			allowed.has(term.toLowerCase()) &&
-			!lower.includes(term.toLowerCase())
+			allowed.some((item) => skillsMatch(item, term)) &&
+			!skillMentioned(text, term)
 		) {
 			text = text.replace(/\.$/, ` using ${term}.`);
 		}
@@ -188,7 +182,7 @@ export function compileForBrief(
 	const skillTerms = brief.keywordPlan
 		.filter((item) => item.slot === "skills")
 		.map((item) => item.term);
-	const omit = new Set(brief.omit.map(normalize));
+	const omit = brief.omit;
 
 	const ranked = [...bank.roles].sort((left, right) => {
 		const leftLead = left.evidence.some((item) => lead.has(item.id));
@@ -214,8 +208,8 @@ export function compileForBrief(
 			...block.skillsUsed,
 			...skillTerms.filter((term) =>
 				confirmed.some((item) =>
-					[...item.skills, ...item.method].some(
-						(value) => normalize(value) === normalize(term),
+					[...item.skills, ...item.method].some((value) =>
+						skillsMatch(value, term),
 					),
 				),
 			),
@@ -232,7 +226,7 @@ export function compileForBrief(
 			...experience.flatMap((role) => role.skillsUsed),
 			...skillTerms,
 		]),
-	].filter((skill) => !omit.has(normalize(skill)));
+	].filter((skill) => ![...omit].some((item) => skillsMatch(skill, item)));
 
 	return finishDocument(bank, experience, template, {
 		headline: brief.titleStrategy.targetTitle,

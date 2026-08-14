@@ -1,15 +1,16 @@
 import type { Bank } from "./compile";
 import type { JobProfile, StrategyBrief } from "./schema/job";
+import { skillKeys, skillsMatch } from "./skills";
 
-function normalize(value: string) {
-	return value.toLowerCase().replace(/[^a-z0-9+#.]/g, "");
-}
-
-function bankTerms(bank: Bank): Map<string, string> {
+function bankTerms(
+	bank: Bank,
+	pairs: { full: string; short: string }[],
+): Map<string, string> {
 	const terms = new Map<string, string>();
 	const add = (value: string) => {
-		const key = normalize(value);
-		if (key) terms.set(key, value);
+		for (const key of skillKeys(value, pairs)) {
+			terms.set(key, value);
+		}
 	};
 	for (const skill of bank.skills) add(skill.name);
 	for (const cert of bank.certifications) add(cert.name);
@@ -24,19 +25,12 @@ function bankTerms(bank: Bank): Map<string, string> {
 	return terms;
 }
 
-function matches(terms: Map<string, string>, needle: string) {
-	const key = normalize(needle);
-	if (!key) return false;
-	if (terms.has(key)) return true;
-	for (const existing of terms.keys()) {
-		if (
-			existing.includes(key) ||
-			(key.includes(existing) && existing.length > 2)
-		) {
-			return true;
-		}
-	}
-	return false;
+function matches(
+	terms: Map<string, string>,
+	needle: string,
+	pairs: { full: string; short: string }[],
+) {
+	return skillKeys(needle, pairs).some((key) => terms.has(key));
 }
 
 function yearsOfExperience(bank: Bank) {
@@ -66,20 +60,26 @@ function scoreEvidence(
 	const role = bank.roles.find((item) => item.id === roleId);
 	const evidence = role?.evidence.find((item) => item.id === evidenceId);
 	if (!role || !evidence || !evidence.confirmed) return 0;
-	const haystack = [
-		...evidence.skills,
-		...evidence.method,
-		evidence.action,
-		evidence.object,
-	]
-		.join(" ")
-		.toLowerCase();
 	let score = 0;
 	for (const skill of job.requiredSkills) {
-		if (haystack.includes(skill.toLowerCase())) score += 3;
+		if (
+			evidence.skills.some((item) =>
+				skillsMatch(item, skill, job.acronymPairs),
+			) ||
+			evidence.method.some((item) => skillsMatch(item, skill, job.acronymPairs))
+		) {
+			score += 3;
+		}
 	}
 	for (const skill of job.preferredSkills) {
-		if (haystack.includes(skill.toLowerCase())) score += 1;
+		if (
+			evidence.skills.some((item) =>
+				skillsMatch(item, skill, job.acronymPairs),
+			) ||
+			evidence.method.some((item) => skillsMatch(item, skill, job.acronymPairs))
+		) {
+			score += 1;
+		}
 	}
 	if (evidence.result) score += 1;
 	const recency = role.startDate.localeCompare("2000-01");
@@ -88,7 +88,8 @@ function scoreEvidence(
 }
 
 export function draftBrief(bank: Bank, job: JobProfile): StrategyBrief {
-	const terms = bankTerms(bank);
+	const pairs = job.acronymPairs;
+	const terms = bankTerms(bank, pairs);
 	const wanted = [
 		...job.requiredSkills.map((skill) => ({ skill, required: true })),
 		...job.preferredSkills.map((skill) => ({ skill, required: false })),
@@ -98,8 +99,8 @@ export function draftBrief(bank: Bank, job: JobProfile): StrategyBrief {
 		})),
 	];
 
-	const gaps = wanted.filter((item) => !matches(terms, item.skill));
-	const held = wanted.filter((item) => matches(terms, item.skill));
+	const gaps = wanted.filter((item) => !matches(terms, item.skill, pairs));
+	const held = wanted.filter((item) => matches(terms, item.skill, pairs));
 
 	const scored = bank.roles.flatMap((role) =>
 		role.evidence
@@ -130,20 +131,14 @@ export function draftBrief(bank: Bank, job: JobProfile): StrategyBrief {
 					: ("skills" as const),
 	}));
 
-	const jdVocab = new Set(
-		[
-			...job.requiredSkills,
-			...job.preferredSkills,
-			...job.domainVocabulary,
-			...job.exactPhrases,
-		].map(normalize),
-	);
-	const omit = [...terms.values()].filter((term) => {
-		const key = normalize(term);
-		return (
-			key.length > 2 &&
-			![...jdVocab].some((item) => item.includes(key) || key.includes(item))
-		);
+	const jdTerms = [
+		...job.requiredSkills,
+		...job.preferredSkills,
+		...job.domainVocabulary,
+		...job.exactPhrases,
+	];
+	const omit = [...new Set(terms.values())].filter((term) => {
+		return !jdTerms.some((item) => skillsMatch(term, item, pairs));
 	});
 
 	const years = yearsOfExperience(bank);
