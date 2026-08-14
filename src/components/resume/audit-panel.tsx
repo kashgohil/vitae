@@ -1,4 +1,5 @@
 import { StatusRow } from "#/components/application/status-chip";
+import { Swatch } from "#/components/ui/mark";
 import type { Audit, ReadyChecklist } from "#/shared";
 
 export function AuditPanel({
@@ -97,9 +98,10 @@ export function AuditPanel({
 								key={`${item.kind}-${item.detail}`}
 								className="list-none text-[14px]"
 							>
-								<span className="text-[var(--warn)]" aria-hidden>
-									○
-								</span>{" "}
+								<Swatch
+									density="review"
+									className="mr-1 inline-block align-[-1px]"
+								/>
 								<span className="sr-only">Flagged</span>
 								{item.kind}: {item.detail}
 							</li>

@@ -193,10 +193,8 @@ export function ImportReviewQueue({
 								className={cn(
 									"tabular-nums text-[12px]",
 									done
-										? "text-[var(--ok)]"
-										: entry.done > 0
-											? "text-[var(--warn)]"
-											: "text-[var(--ink-3)]",
+										? "font-semibold text-[var(--ink)]"
+										: "text-[var(--ink-2)]",
 								)}
 							>
 								<span aria-hidden>{done ? "✓ " : ""}</span>
@@ -348,13 +346,7 @@ function ReviewRow({
 						? "›"
 						: "○";
 	const glyphClass =
-		status === "confirm"
-			? "text-[var(--ok)]"
-			: status === "discard"
-				? "text-[var(--bad)]"
-				: current
-					? "text-[var(--brand)]"
-					: "text-[var(--ink-3)]";
+		status || current ? "text-[var(--ink)]" : "text-[var(--ink-3)]";
 
 	return (
 		<li
@@ -401,12 +393,12 @@ function ReviewRow({
 						</p>
 					)}
 					{item.flag && !status ? (
-						<p className="mt-1 mb-0 text-[12px] text-[var(--warn)]">
+						<p className="mt-1 mb-0 text-[12px] font-medium text-[var(--ink-2)]">
 							{item.flag.reason}
 						</p>
 					) : null}
 					{status === "confirm" ? (
-						<p className="mt-1 mb-0 text-[12px] text-[var(--ok)]">
+						<p className="mt-1 mb-0 text-[12px] text-[var(--ink-2)]">
 							confirmed just now
 						</p>
 					) : null}
@@ -416,7 +408,9 @@ function ReviewRow({
 						</p>
 					) : null}
 					{status === "discard" ? (
-						<p className="mt-1 mb-0 text-[12px] text-[var(--bad)]">discarded</p>
+						<p className="mt-1 mb-0 text-[12px] text-[var(--ink-2)]">
+							discarded
+						</p>
 					) : null}
 				</button>
 				<div className="flex shrink-0 flex-wrap justify-end gap-1">

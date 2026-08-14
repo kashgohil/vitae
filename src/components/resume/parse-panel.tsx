@@ -19,7 +19,7 @@ export function ParsePanel({ report }: { report: ParseHealth | null }) {
 					: "The parser would miss something."}
 			</p>
 			{report.issues.length > 0 ? (
-				<ul className="mt-0 mb-3 list-disc pl-5 text-sm text-[var(--bad)]">
+				<ul className="mt-0 mb-3 list-disc pl-5 text-sm font-medium text-[var(--ink-2)]">
 					{report.issues.map((issue) => (
 						<li key={issue}>{issue}</li>
 					))}

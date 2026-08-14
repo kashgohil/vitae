@@ -173,7 +173,7 @@ export function BriefSection({
 												</span>
 											</span>
 										) : (
-											<span className="text-[var(--warn)]">
+											<span className="font-semibold text-[var(--ink)]">
 												This fact is no longer in your profile
 											</span>
 										)}

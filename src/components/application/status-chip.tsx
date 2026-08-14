@@ -1,46 +1,30 @@
 import type { ReactNode } from "react";
 
+import { type Density, Mark, Swatch } from "#/components/ui/mark";
 import { cn } from "#/lib/utils";
 
 export type StatusTone = "ok" | "warn" | "bad" | "neutral";
 
-const toneClass: Record<StatusTone, string> = {
-	ok: "bg-[var(--ok-wash)] text-[var(--ok)]",
-	warn: "bg-[var(--warn-wash)] text-[var(--warn)]",
-	bad: "bg-[var(--bad-wash)] text-[var(--bad)]",
-	neutral: "bg-[var(--surface-2)] text-[var(--ink-2)]",
-};
-
-const glyphFor: Record<StatusTone, string> = {
-	ok: "✓",
-	warn: "○",
-	bad: "✕",
-	neutral: "·",
+const densityFor: Record<StatusTone, Density> = {
+	ok: "done",
+	warn: "review",
+	bad: "gap",
+	neutral: "neutral",
 };
 
 export function StatusChip({
 	tone,
-	glyph,
 	children,
 	className,
 }: {
 	tone: StatusTone;
-	glyph?: string;
 	children: ReactNode;
 	className?: string;
 }) {
-	const mark = glyph ?? glyphFor[tone];
 	return (
-		<span
-			className={cn(
-				"status-fade inline-flex items-center gap-1 px-2 py-0.5 text-[12px] leading-[1.5]",
-				toneClass[tone],
-				className,
-			)}
-		>
-			<span aria-hidden>{mark}</span>
+		<Mark density={densityFor[tone]} className={cn("status-fade", className)}>
 			{children}
-		</span>
+		</Mark>
 	);
 }
 
@@ -54,13 +38,8 @@ export function StatusRow({
 	detail?: string;
 }) {
 	return (
-		<li className="flex list-none gap-2 text-[14px] leading-[1.6]">
-			<span
-				className={ok ? "text-[var(--ok)]" : "text-[var(--warn)]"}
-				aria-hidden
-			>
-				{ok ? "✓" : "○"}
-			</span>
+		<li className="flex list-none items-start gap-2 text-[14px] leading-[1.6]">
+			<Swatch density={ok ? "done" : "review"} className="mt-[5px]" />
 			<span className="sr-only">{ok ? "Passed" : "Not passed"}</span>
 			<span>
 				{label}

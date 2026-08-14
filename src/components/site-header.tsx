@@ -10,10 +10,7 @@ export function SiteHeader() {
 		<header className="border-b border-[var(--hairline)] bg-[var(--surface)]">
 			<div className="page-wrap flex h-[42px] items-center justify-between">
 				<Link to="/" className="flex items-center gap-2 no-underline">
-					<span
-						className="size-2 bg-[var(--brand)]"
-						aria-hidden
-					/>
+					<span className="size-2 bg-[var(--ink)]" aria-hidden />
 					<span className="text-[13px] font-medium tracking-[-0.006em]">
 						Vitae
 					</span>

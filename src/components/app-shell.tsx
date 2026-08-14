@@ -41,10 +41,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 			<header className="border-b border-[var(--hairline)] bg-[var(--surface)]">
 				<div className="flex h-[42px] items-center gap-4 px-4">
 					<Link to="/profile" className="flex items-center gap-2 no-underline">
-						<span
-							className="size-2 bg-[var(--brand)]"
-							aria-hidden
-						/>
+						<span className="size-2 bg-[var(--ink)]" aria-hidden />
 						<span className="text-[13px] font-medium tracking-[-0.006em]">
 							Vitae
 						</span>

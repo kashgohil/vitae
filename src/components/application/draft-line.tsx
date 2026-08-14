@@ -6,6 +6,7 @@ import { Field } from "#/components/field";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { Swatch } from "#/components/ui/mark";
 import { Textarea } from "#/components/ui/textarea";
 import { useAutosave } from "#/hooks/use-autosave";
 import { cn } from "#/lib/utils";
@@ -87,28 +88,15 @@ export function DraftLine({
 		<article
 			id={`line-${bullet.id}`}
 			className={cn(
-				"grid gap-3 border p-3",
-				rejected
-					? "border-[var(--bad)] bg-[var(--bad-wash)]"
-					: missingTalkingPoint
-						? "border-[var(--warn)]"
-						: "border-[var(--hairline)]",
+				"flat grid gap-3 p-3",
+				rejected || missingTalkingPoint ? "border-dashed" : "",
 			)}
 		>
 			<div className="flex items-start gap-3">
-				<span
-					className={cn(
-						"mt-1 text-[13px]",
-						rejected
-							? "text-[var(--bad)]"
-							: missingTalkingPoint
-								? "text-[var(--warn)]"
-								: "text-[var(--ok)]",
-					)}
-					aria-hidden
-				>
-					{rejected ? "✕" : missingTalkingPoint ? "○" : "✓"}
-				</span>
+				<Swatch
+					density={rejected ? "gap" : missingTalkingPoint ? "review" : "done"}
+					className="mt-1.5"
+				/>
 				<span className="sr-only">
 					{rejected
 						? "Rejected"
@@ -181,7 +169,7 @@ export function DraftLine({
 			) : null}
 
 			{missingTalkingPoint ? (
-				<p className="m-0 pl-6 text-[12px] text-[var(--warn)]">
+				<p className="m-0 pl-6 text-[12px] font-medium text-[var(--ink-2)]">
 					No talking point yet — needed before export.
 				</p>
 			) : null}

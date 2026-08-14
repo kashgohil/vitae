@@ -139,9 +139,9 @@ export function DesignPopover({
 											key={id}
 											type="button"
 											className={cn(
-												"grid justify-items-center gap-1 border border-[var(--hairline)] bg-[var(--surface)] p-1.5 text-[11px] text-[var(--ink-2)]",
+												"flat grid justify-items-center gap-1 p-1.5 text-[11px] text-[var(--ink-2)]",
 												selected &&
-													"border-transparent bg-[var(--brand-wash)] text-[var(--ink)] ring-1 ring-[var(--brand)]",
+													"bg-[var(--ink)] font-semibold text-[var(--paper)]",
 											)}
 											aria-pressed={selected}
 											onClick={() => setTemplate(id)}
@@ -322,7 +322,10 @@ function ExtractedRecord({ report }: { report: ParseHealth }) {
 			{report.issues.length > 0 ? (
 				<div className="grid gap-1">
 					{report.issues.map((issue) => (
-						<p key={issue} className="m-0 text-[12px] text-[var(--bad)]">
+						<p
+							key={issue}
+							className="m-0 text-[12px] font-medium text-[var(--ink-2)]"
+						>
 							{issue}
 						</p>
 					))}

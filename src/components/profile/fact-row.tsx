@@ -5,6 +5,7 @@ import { Field } from "#/components/field";
 import { Button } from "#/components/ui/button";
 import { Checkbox } from "#/components/ui/checkbox";
 import { Input } from "#/components/ui/input";
+import { Swatch } from "#/components/ui/mark";
 import {
 	Select,
 	SelectContent,
@@ -126,22 +127,15 @@ export function FactRow({ item }: { item: Evidence }) {
 		<article
 			id={`fact-${item.id}`}
 			className={cn(
-				"status-fade border p-3",
-				draft.confirmed
-					? "border-[var(--hairline)]"
-					: "border-[var(--warn)] bg-[var(--warn-wash)]",
+				"status-fade flat p-3",
+				draft.confirmed ? "" : "border-dashed",
 			)}
 		>
 			<div className="flex items-start gap-3">
-				<span
-					className={cn(
-						"status-fade mt-1 text-[13px]",
-						draft.confirmed ? "text-[var(--ok)]" : "text-[var(--warn)]",
-					)}
-					aria-hidden
-				>
-					{draft.confirmed ? "✓" : "○"}
-				</span>
+				<Swatch
+					density={draft.confirmed ? "done" : "review"}
+					className="mt-1.5"
+				/>
 				<span className="sr-only">
 					{draft.confirmed ? "Confirmed" : "Unconfirmed"}
 				</span>
@@ -153,7 +147,9 @@ export function FactRow({ item }: { item: Evidence }) {
 				</span>
 			</div>
 			{gap ? (
-				<p className="mt-2 mb-0 pl-6 text-[12px] text-[var(--warn)]">{gap}</p>
+				<p className="mt-2 mb-0 pl-6 text-[12px] font-medium text-[var(--ink-2)]">
+					{gap}
+				</p>
 			) : null}
 
 			<div className="field-grid mt-3">

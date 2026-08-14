@@ -175,18 +175,6 @@
   --input: var(--ink);
   --ring: var(--ink);
   --radius: 0px;
-
-  /* DEPRECATED. The old status hues, aliased to ink so the call sites that still
-     read them render in monochrome. They are deleted once every one of them has
-     moved to the density marks; do not add a new use. */
-  --brand: var(--ink);
-  --brand-wash: var(--chrome);
-  --ok: var(--ink);
-  --ok-wash: var(--chrome);
-  --warn: var(--ink-2);
-  --warn-wash: var(--chrome);
-  --bad: var(--danger);
-  --bad-wash: var(--chrome);
 }
 
 @theme inline {
@@ -772,5 +760,62 @@ pre code {
   .floating.press:active:not(:disabled, [aria-disabled="true"]) {
     translate: 2px 2px;
     box-shadow: 1px 1px 0 var(--ink);
+  }
+
+  /*
+   * Status is ink density. Solid means attested and compiled; dither means it is
+   * waiting on you; hatch means the posting wants something you have no fact for.
+   * Every mark carries a glyph and a word too -- the fill alone must never be the
+   * only thing separating two states, because at 10px it is not legible enough.
+   */
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    height: 20px;
+    padding: 0 0.4rem;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .mark-done {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .mark-gap {
+    border-style: dashed;
+    color: var(--ink-2);
+  }
+
+  .swatch {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border: 1px solid var(--ink);
+    background: var(--paper);
+  }
+
+  .swatch-done {
+    background: var(--ink);
+  }
+
+  .swatch-review {
+    background: var(--dither-50);
+  }
+
+  .swatch-gap {
+    border-style: dashed;
+    background: var(--hatch);
+  }
+
+  /* On a solid-ink chip the swatch inverts, or it disappears into the fill. */
+  .mark-done .swatch {
+    border-color: var(--paper);
+    background: var(--paper);
   }
 }

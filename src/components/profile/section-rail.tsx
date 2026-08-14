@@ -68,7 +68,9 @@ export function SectionRail({
 				<span
 					className={cn(
 						"tabular-nums text-[12px]",
-						pending > 0 ? "text-[var(--warn)]" : "text-[var(--ink-3)]",
+						pending > 0
+							? "font-semibold text-[var(--ink)]"
+							: "text-[var(--ink-2)]",
 					)}
 				>
 					{pending}

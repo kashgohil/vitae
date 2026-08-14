@@ -98,7 +98,9 @@ export function SectionRail({
 						<span
 							className={cn(
 								"shrink-0 text-[12px]",
-								gap.required ? "text-[var(--bad)]" : "text-[var(--ink-3)]",
+								gap.required
+									? "font-semibold text-[var(--ink)]"
+									: "text-[var(--ink-2)]",
 							)}
 						>
 							{gap.required ? "req" : "pref"}
@@ -142,7 +144,7 @@ function RailLink({
 				<span
 					className={cn(
 						"tabular-nums text-[12px]",
-						warn ? "text-[var(--warn)]" : "text-[var(--ink-3)]",
+						warn ? "font-semibold text-[var(--ink)]" : "text-[var(--ink-2)]",
 					)}
 				>
 					{meta}
