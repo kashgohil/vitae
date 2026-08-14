@@ -36,13 +36,7 @@ function downloadBase64(filename: string, mime: string, base64: string) {
 	URL.revokeObjectURL(url);
 }
 
-export function PreviewPane({
-	bank,
-	fill = false,
-}: {
-	bank: Bank | null;
-	fill?: boolean;
-}) {
+export function PreviewPane({ bank }: { bank: Bank | null }) {
 	const exportResume = useServerFn(exportResumeFn);
 	const saveDesign = useServerFn(saveProfileDesignFn);
 	const parseExport = useServerFn(parseExportFn);
@@ -151,7 +145,6 @@ export function PreviewPane({
 					zoom={zoom}
 					culprits={result?.fit.culprits}
 					focusedSourceId={focused}
-					fill={fill}
 				/>
 			</div>
 

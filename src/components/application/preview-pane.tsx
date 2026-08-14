@@ -39,7 +39,6 @@ export function PreviewPane({
 	checklist,
 	profileDesign,
 	applicationOverrides = false,
-	fill = false,
 }: {
 	document: ResumeDocument | null;
 	versionId?: string;
@@ -48,7 +47,6 @@ export function PreviewPane({
 	checklist?: ReadyChecklist;
 	profileDesign?: ResumeDesign;
 	applicationOverrides?: boolean;
-	fill?: boolean;
 }) {
 	const exportDraft = useServerFn(exportDraftFn);
 	const saveDesign = useServerFn(saveJobDesignFn);
@@ -169,7 +167,6 @@ export function PreviewPane({
 					zoom={zoom}
 					culprits={result?.fit.culprits}
 					focusedSourceId={focused}
-					fill={fill}
 					compiling={compiling}
 				/>
 			</div>

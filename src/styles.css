@@ -361,16 +361,18 @@ pre code {
   color: var(--ink-2);
 }
 
+/* Sized so a three-field row still fits the editor when the preview takes
+   its half of the workspace. */
 .subfield[data-size="sm"] {
-  width: 8rem;
+  width: 7rem;
 }
 
 .subfield[data-size="md"] {
-  width: 12rem;
+  width: 10rem;
 }
 
 .subfield[data-size="lg"] {
-  width: 20rem;
+  width: 17rem;
 }
 
 .frow-field[data-size="sm"] {
@@ -457,7 +459,9 @@ pre code {
 .application-workspace,
 .import-workspace {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) max-content;
+  /* Editor and preview split what the rail leaves, so the page is always half
+     the workspace and scales itself to that -- there is nothing to zoom. */
+  grid-template-columns: 190px minmax(0, 1fr) minmax(0, 1fr);
   height: calc(100vh - var(--bar-h));
   min-height: 0;
   overflow: hidden;
@@ -610,9 +614,7 @@ pre code {
 /* The sheet is white, so it needs a mat to read as a sheet rather than as more page. */
 .profile-preview,
 .application-preview {
-  justify-self: end;
-  width: max-content;
-  max-width: 100%;
+  min-width: 0;
   min-height: 0;
   background: var(--chrome-2);
   border-left: 1px solid var(--hairline);
@@ -771,11 +773,26 @@ pre code {
   }
 }
 
+/*
+ * The area is the column; the stack is the page at whatever scale is set, so it
+ * can be wider than the column when zoomed in and the preview scrolls to it.
+ * "safe" keeps the near edge reachable instead of centring it out of view.
+ */
+.paper-area {
+  display: grid;
+  justify-items: safe center;
+  width: 100%;
+}
+
+.paper-measure {
+  width: 100%;
+  height: 0;
+}
+
 .paper-stack {
   display: grid;
   gap: 0;
   width: max-content;
-  max-width: 100%;
   min-height: 12rem;
 }
 

@@ -18,18 +18,11 @@ import { paperSizeLabel } from "#/shared/paper-size";
 
 export type PaperZoom = "fit" | 1 | 1.5;
 
-/** Docked Fit width from the workspace layout (type lands around 6px). */
-/* The preview is the product, so a fitted page is meant to be read, not
-   glanced at. Wide enough for that and for the toolbar to lay out in one row. */
-export const FIT_PREVIEW_WIDTH = 520;
-
-export function paperPreviewWidth(
-	zoom: PaperZoom,
-	paperSize: ResumeDesign["paperSize"],
-): number {
-	if (zoom === "fit") return FIT_PREVIEW_WIDTH;
-	return PAGE_GEOMETRY[paperSize].width * zoom;
-}
+/*
+ * Width assumed before the column has been measured, so the first paint is
+ * close to the settled size instead of a page that snaps to a new scale.
+ */
+const UNMEASURED_WIDTH = 520;
 
 export function paginateDocument(
 	document: ResumeDocument,
@@ -44,7 +37,6 @@ export function ResumePaper({
 	zoom,
 	culprits = [],
 	focusedSourceId,
-	fill = false,
 	compiling = false,
 }: {
 	document: ResumeDocument | null;
@@ -52,33 +44,30 @@ export function ResumePaper({
 	zoom: PaperZoom;
 	culprits?: string[];
 	focusedSourceId?: string | null;
-	fill?: boolean;
 	compiling?: boolean;
 }) {
 	const frame = useRef<HTMLDivElement>(null);
 	const [width, setWidth] = useState(0);
 
+	/*
+	 * The column is a fixed share of the workspace, so Fit means "scale the page
+	 * to whatever that column currently is". Measured off a zero-height full-width
+	 * element rather than the page stack: the stack's width follows the scale, so
+	 * measuring it to compute that scale would feed back into itself.
+	 */
 	useEffect(() => {
-		if (!fill) return;
 		const el = frame.current;
 		if (!el) return;
-		const host =
-			el.closest(".profile-preview, .application-preview") ??
-			el.parentElement ??
-			el;
-		const measure = () => setWidth(host.clientWidth);
+		const measure = () => setWidth(el.clientWidth);
 		measure();
 		const observer = new ResizeObserver(measure);
-		observer.observe(host);
+		observer.observe(el);
 		return () => observer.disconnect();
-	}, [fill]);
+	}, []);
 
 	if (!document) {
 		return (
-			<div
-				className="paper-empty text-[14px] text-[var(--ink-2)]"
-				style={{ width: fill ? undefined : FIT_PREVIEW_WIDTH }}
-			>
+			<div className="paper-empty text-[14px] text-[var(--ink-2)]">
 				Save contact details to see the page.
 			</div>
 		);
@@ -87,52 +76,53 @@ export function ResumePaper({
 	const result = paginateDocument(document, design);
 	const geom = PAGE_GEOMETRY[design.paperSize];
 	const pad = 8;
-	const fitTarget =
-		fill && width > 0 ? width : paperPreviewWidth("fit", design.paperSize);
+	const fitTarget = width > 0 ? width : UNMEASURED_WIDTH;
 	const fitScale = Math.min((fitTarget - pad) / geom.width, 1);
 	const scale = zoom === "fit" ? Math.max(0.15, fitScale) : zoom;
-	const stackWidth = geom.width * scale;
 
 	return (
-		<div
-			ref={frame}
-			className={cn("paper-stack", compiling && "paper-compiling")}
-			aria-busy={compiling || undefined}
-			style={{ width: fill && zoom === "fit" ? "100%" : stackWidth }}
-		>
-			{result.pages.map((page, index) => (
-				<div key={page.index}>
-					{index > 0 ? (
-						<div className="paper-break">Page {index} ends</div>
-					) : null}
-					<div
-						className="paper-frame"
-						style={{
-							width: geom.width * scale,
-							height: geom.height * scale,
-						}}
-					>
+		<div className="paper-area">
+			<div ref={frame} className="paper-measure" aria-hidden />
+			<div
+				className={cn("paper-stack", compiling && "paper-compiling")}
+				aria-busy={compiling || undefined}
+			>
+				{result.pages.map((page, index) => (
+					<div key={page.index}>
+						{index > 0 ? (
+							<div className="paper-break">Page {index} ends</div>
+						) : null}
 						<div
-							className="paper-sheet"
+							className="paper-frame"
 							style={{
-								width: geom.width,
-								height: geom.height,
-								transform: `scale(${scale})`,
+								width: geom.width * scale,
+								height: geom.height * scale,
 							}}
 						>
-							<PaperBlocks
-								blocks={page.blocks}
-								culprits={culprits}
-								focusedSourceId={focusedSourceId}
-							/>
+							<div
+								className="paper-sheet"
+								style={{
+									width: geom.width,
+									height: geom.height,
+									transform: `scale(${scale})`,
+								}}
+							>
+								<PaperBlocks
+									blocks={page.blocks}
+									culprits={culprits}
+									focusedSourceId={focusedSourceId}
+								/>
+							</div>
+							<p className="paper-folio tabular-nums">
+								{page.index + 1} / {result.pages.length}
+							</p>
+							<p className="paper-size-tag">
+								{paperSizeLabel(design.paperSize)}
+							</p>
 						</div>
-						<p className="paper-folio tabular-nums">
-							{page.index + 1} / {result.pages.length}
-						</p>
-						<p className="paper-size-tag">{paperSizeLabel(design.paperSize)}</p>
 					</div>
-				</div>
-			))}
+				))}
+			</div>
 		</div>
 	);
 }

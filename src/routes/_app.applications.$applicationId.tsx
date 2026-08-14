@@ -110,7 +110,6 @@ function ApplicationPage() {
 							checklist={draft?.checklist}
 							profileDesign={bank?.profile.design}
 							applicationOverrides={Boolean(job.design)}
-							fill={previewMode === "full"}
 						/>
 					</aside>
 				</div>

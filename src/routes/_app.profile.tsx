@@ -88,7 +88,7 @@ function ProfilePage() {
 					)}
 				</main>
 				<aside className="profile-preview">
-					<PreviewPane bank={bank} fill={previewMode === "full"} />
+					<PreviewPane bank={bank} />
 				</aside>
 			</div>
 		</SaveStatusProvider>
