@@ -1,28 +1,20 @@
 /** Contrast of ink tokens on every surface they sit on. Fails the process if body text is under 4.5:1. */
 
-const dark = {
-	ground: "#0b0c0e",
-	surface: "#121419",
-	"surface-2": "#171a20",
-	raised: "#1e222a",
-	ink: "#e9ebef",
-	"ink-2": "#98a0ac",
-	"ink-3": "#6b7280",
-	"ink-4": "#4a505a",
-};
-
-const light = {
-	ground: "#f6f7f8",
+/* One palette — Bureau is light-only. Keep these in step with :root in src/styles.css. */
+const palette = {
+	ground: "#ffffff",
 	surface: "#ffffff",
-	"surface-2": "#eff1f4",
-	raised: "#ffffff",
-	ink: "#12151a",
-	"ink-2": "#565d68",
-	"ink-3": "#7c838e",
-	"ink-4": "#9ba2ac",
+	chrome: "#e4e4e4",
+	"chrome-2": "#cfcfcf",
+	ink: "#000000",
+	"ink-2": "#444444",
+	"ink-3": "#767676",
+	"ink-4": "#9b9b9b",
+	danger: "#b3261e",
+	paper: "#ffffff",
 };
 
-const surfaces = ["ground", "surface", "surface-2", "raised"] as const;
+const surfaces = ["ground", "surface", "chrome", "chrome-2"] as const;
 const bodyInk = ["ink", "ink-2"] as const;
 
 function channel(value: number) {
@@ -46,30 +38,32 @@ function contrast(foreground: string, background: string) {
 	return (hi + 0.05) / (lo + 0.05);
 }
 
-function check(
-	name: string,
-	palette: typeof dark,
-	failures: string[],
-) {
-	for (const ink of bodyInk) {
-		for (const surface of surfaces) {
-			const ratio = contrast(palette[ink], palette[surface]);
-			const line = `${name} ${ink} on ${surface}: ${ratio.toFixed(2)}:1`;
-			if (ratio < 4.5) failures.push(line);
-			else console.log(`ok  ${line}`);
-		}
-	}
+const failures: string[] = [];
+
+function require(foreground: string, background: string, label: string) {
+	const ratio = contrast(palette[foreground], palette[background]);
+	const line = `${label}: ${ratio.toFixed(2)}:1`;
+	if (ratio < 4.5) failures.push(line);
+	else console.log(`ok  ${line}`);
+}
+
+for (const ink of bodyInk) {
 	for (const surface of surfaces) {
-		const ratio = contrast(palette["ink-3"], palette[surface]);
-		console.log(
-			`${ratio >= 4.5 ? "ok " : "cap"} ${name} ink-3 on ${surface}: ${ratio.toFixed(2)}:1 (captions only)`,
-		);
+		require(ink, surface, `${ink} on ${surface}`);
 	}
 }
 
-const failures: string[] = [];
-check("dark", dark, failures);
-check("light", light, failures);
+/* --danger is the one hue in the product, and it only ever labels a destructive
+   action — so it has to clear AA as text on paper and as a fill under paper. */
+require("danger", "paper", "danger on paper");
+require("paper", "danger", "paper on danger");
+
+for (const surface of surfaces) {
+	const ratio = contrast(palette["ink-3"], palette[surface]);
+	console.log(
+		`${ratio >= 4.5 ? "ok " : "cap"} ink-3 on ${surface}: ${ratio.toFixed(2)}:1 (captions only)`,
+	);
+}
 
 if (failures.length > 0) {
 	console.error("\nContrast failures (need ≥ 4.5:1):");

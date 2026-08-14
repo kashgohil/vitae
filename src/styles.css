@@ -3,14 +3,23 @@
 
 @import "tw-animate-css";
 
-@custom-variant dark (&:is([data-theme="dark"], [data-theme="dark"] *));
-
 @font-face {
   font-family: Inter;
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
   src: url("/fonts/inter-variable.woff2") format("woff2");
+}
+
+/* The interface face. Same file as the "Vitae IBM Plex Sans" resume face below,
+   declared separately so dropping Plex from the resume face list cannot silently
+   change what the application is set in. Same URL, so it is fetched once. */
+@font-face {
+  font-family: Plex;
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/ibm-plex-sans-variable.woff2") format("woff2");
 }
 
 /* Resume faces — preview must paint the same files the PDF embeds. */
@@ -102,40 +111,49 @@
   src: url("/fonts/ibm-plex-sans-variable.woff2") format("woff2");
 }
 
-:root,
-[data-theme="dark"] {
-  color-scheme: dark;
+/* Bureau: black ink on white paper, one light theme, no hue except --danger.
+   Depth is carried by exactly two devices -- a 1px bevel on machine parts
+   (--bevel) and a hard offset on things above the page (--lift). Never blur,
+   and never invert a bevel into a recess: a surface that is neither raised nor
+   floating is plain paper, which is how fields and the document read.
+   Do not reintroduce a dark palette or a prefers-color-scheme block. */
+:root {
+  color-scheme: light;
 
-  --ground: #0b0c0e;
-  --surface: #121419;
-  --surface-2: #171a20;
-  --raised: #1e222a;
-  --hairline: #252a32;
-  --hairline-strong: #343a45;
+  --ground: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #e4e4e4; /* chrome: rails, toolbars, buttons */
+  --raised: #ffffff;
+  --hairline: #000000; /* every border is one pixel of ink */
+  --hairline-strong: #000000;
 
-  --ink: #e9ebef;
-  --ink-2: #98a0ac;
-  --ink-3: #6b7280; /* 3.3-4.1:1 depending on surface. Captions only, never body text. */
-  --ink-4: #4a505a; /* ~2.4:1. Decorative marks and disabled only, never readable text. */
+  --chrome: #e4e4e4;
+  --chrome-2: #cfcfcf; /* pressed fill, slider tracks */
+  --bevel-hi: #ffffff;
+  --bevel-lo: #9b9b9b;
 
-  --brand: #8c9bf5;
-  --brand-2: #6c7ad6;
-  --brand-wash: rgba(140, 155, 245, 0.14);
+  --ink: #000000;
+  --ink-2: #444444;
+  --ink-3: #767676; /* 4.5:1 on paper. Captions only, and only on paper -- on chrome it drops to 3.6:1, so use --ink-2 there. */
+  --ink-4: #9b9b9b; /* ~2.8:1. Decorative marks and disabled only, never readable text. */
 
-  --ok: #5fc08d;
-  --ok-wash: rgba(95, 192, 141, 0.13);
-  --warn: #dca344;
-  --warn-wash: rgba(220, 163, 68, 0.13);
-  --bad: #e37b69;
-  --bad-wash: rgba(227, 123, 105, 0.13);
+  --danger: #b3261e; /* 6.5:1 on paper. Destructive actions only -- the one hue in the product. */
 
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 24px rgba(0, 0, 0, 0.28);
-  --shadow-paper: 0 0 90px rgba(251, 250, 246, 0.05), 0 26px 60px rgba(0, 0, 0, 0.55);
+  --bevel: inset 1px 1px 0 var(--bevel-hi), inset -1px -1px 0 var(--bevel-lo);
+  --lift: 3px 3px 0 var(--ink);
+  --lift-2: 5px 5px 0 var(--ink);
+  --shadow-1: var(--lift);
+  --shadow-paper: var(--lift);
 
-  --paper: #fbfaf6;
-  --paper-ink: #17191c;
-  --paper-ink-2: #5c626b;
-  --paper-line: #d6d3ca;
+  /* Status is ink density, not colour: solid attested, dither pending, hatch gap. */
+  --dither-50: repeating-conic-gradient(var(--ink) 0% 25%, var(--paper) 0% 50%) 0 0 / 4px 4px;
+  --dither-25: radial-gradient(var(--ink) 0.9px, var(--paper) 1px) 0 0 / 4px 4px;
+  --hatch: repeating-linear-gradient(45deg, var(--ink) 0 1px, var(--paper) 1px 5px);
+
+  --paper: #ffffff;
+  --paper-ink: #000000;
+  --paper-ink-2: #444444;
+  --paper-line: #000000;
 
   --background: var(--ground);
   --foreground: var(--ink);
@@ -143,65 +161,36 @@
   --card-foreground: var(--ink);
   --popover: var(--raised);
   --popover-foreground: var(--ink);
-  --primary: var(--brand);
-  --primary-foreground: var(--ground);
-  --secondary: var(--surface-2);
+  --primary: var(--ink);
+  --primary-foreground: var(--paper);
+  --secondary: var(--chrome);
   --secondary-foreground: var(--ink);
-  --muted: var(--surface-2);
+  --muted: var(--chrome);
   --muted-foreground: var(--ink-2);
-  --accent: var(--surface-2);
+  --accent: var(--chrome);
   --accent-foreground: var(--ink);
-  --destructive: var(--bad);
-  --destructive-foreground: var(--ground); /* --bad is a light fill in dark theme; ink on it is 2.4:1 */
+  --destructive: var(--danger);
+  --destructive-foreground: var(--paper);
   --border: var(--hairline);
-  --input: #5e6674; /* control boundary, 3.0:1 on --surface-2 per WCAG 1.4.11 */
-  --ring: var(--brand);
-  --radius: 7px;
+  --input: var(--ink);
+  --ring: var(--ink);
+  --radius: 0px;
+
+  /* DEPRECATED. The old status hues, aliased to ink so the call sites that still
+     read them render in monochrome. They are deleted once every one of them has
+     moved to the density marks; do not add a new use. */
+  --brand: var(--ink);
+  --brand-wash: var(--chrome);
+  --ok: var(--ink);
+  --ok-wash: var(--chrome);
+  --warn: var(--ink-2);
+  --warn-wash: var(--chrome);
+  --bad: var(--danger);
+  --bad-wash: var(--chrome);
 }
-
-[data-theme="light"] {
-  color-scheme: light;
-
-  --ground: #f6f7f8;
-  --surface: #ffffff;
-  --surface-2: #eff1f4;
-  --raised: #ffffff;
-  --hairline: #e2e5ea;
-  --hairline-strong: #c9cfd8;
-
-  --ink: #12151a;
-  --ink-2: #565d68;
-  --ink-3: #7c838e;
-  --ink-4: #9ba2ac;
-
-  --brand: #4b57c6;
-  --brand-2: #3a44a5;
-  --brand-wash: rgba(75, 87, 198, 0.1);
-
-  --ok: #177f55;
-  --ok-wash: rgba(23, 127, 85, 0.11);
-  --warn: #8a6008;
-  --warn-wash: rgba(138, 96, 8, 0.11);
-  --bad: #b03d2c;
-  --bad-wash: rgba(176, 61, 44, 0.1);
-
-  --shadow-1: 0 1px 2px rgba(16, 20, 28, 0.06), 0 8px 24px rgba(16, 20, 28, 0.07);
-  --shadow-paper: 0 1px 2px rgba(16, 20, 28, 0.07), 0 20px 46px rgba(16, 20, 28, 0.13);
-
-  --input: #838c9a; /* control boundary, 3.0:1 on --surface-2 per WCAG 1.4.11 */
-  --primary-foreground: #ffffff;
-  --destructive-foreground: #ffffff;
-}
-
-/* Theme state is always explicit: <html data-theme> is stamped on every render, so
-   :root bare is a dark-first fallback only. Phase 03's toggle resolves a "system"
-   choice in JS and stamps the attribute before paint -- which it needs anyway for
-   persistence and to avoid FOUC, and which lets the toggle distinguish an explicit
-   choice from following the OS. Do not reintroduce a prefers-color-scheme copy of
-   the palette here; two copies drift. */
 
 @theme inline {
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-sans: "Plex", system-ui, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -221,10 +210,12 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  /* Every step is square. Kept as separate tokens so the utilities Tailwind
+     generates from them stay valid; calc() off a 0 radius yields negatives. */
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-xl: var(--radius);
 }
 
 html,
@@ -256,7 +247,7 @@ code {
   font-size: 0.9em;
   border: 1px solid var(--hairline);
   background: var(--surface-2);
-  border-radius: 7px;
+  border-radius: 0;
   padding: 2px 7px;
 }
 
@@ -271,7 +262,7 @@ pre code {
 
 .prose pre {
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--surface-2);
   color: var(--ink);
 }
@@ -447,16 +438,20 @@ pre code {
   align-items: center;
   gap: 8px;
   margin: 16px 0;
-  color: var(--brand);
-  font-size: 12px;
+  color: var(--ink-2);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   line-height: 1.5;
 }
 
+/* A perforation, not a divider: the page really does end here. */
 .paper-break::before,
 .paper-break::after {
   content: "";
   flex: 1;
-  border-top: 1px dashed var(--brand);
+  border-top: 1px dashed var(--ink);
 }
 
 .paper-frame {
@@ -477,7 +472,7 @@ pre code {
 }
 
 /*
- * The box is the run's advance — what the warn wash paints — while the line
+ * The box is the run's advance — what the flag dither paints — while the line
  * height set per run puts the glyphs on the PDF's baseline. The two differ, so
  * nothing here may clip: the sheet crops anything that runs off the page.
  */
@@ -493,12 +488,13 @@ pre code {
   color: var(--paper-ink-2);
 }
 
+/* A stipple, not a tint: a pale wash vanished on white paper, dots do not. */
 .paper-run-warn {
-  background: var(--warn-wash);
+  background: var(--dither-25);
 }
 
 .paper-run-focus {
-  outline: 1px solid var(--warn);
+  outline: 1px solid var(--ink);
 }
 
 .paper-rule {
@@ -516,7 +512,7 @@ pre code {
   overflow: hidden;
   border: 1px solid var(--paper-line);
   background: var(--paper);
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .template-thumb-sheet {
@@ -656,7 +652,7 @@ pre code {
   margin: 12vh auto 0;
   overflow: hidden;
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--raised);
   box-shadow: var(--shadow-1);
   animation: vitae-pop-in 120ms ease-out both;
@@ -697,7 +693,7 @@ pre code {
   display: block;
   width: 100%;
   border: 0;
-  border-radius: 7px;
+  border-radius: 0;
   background: transparent;
   padding: 8px 10px;
   color: var(--ink-2);
@@ -726,7 +722,7 @@ pre code {
   }
 
   :focus-visible {
-    outline: 2px solid var(--brand);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
 }
