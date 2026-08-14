@@ -1,11 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
+	coerceResumeDocument,
 	companyRegisterSchema,
 	evidenceResultSchema,
 	importProposalSchema,
 	profileLinkSchema,
-	resumeTemplateSchema,
+	resolveDesign,
+	resumeDesignSchema,
 	skillGroupSchema,
 	yearMonthSchema,
 } from "#/shared";
@@ -87,7 +89,7 @@ export const getBankFn = createServerFn({ method: "GET" }).handler(async () => {
 	if (!bank) return { bank: null, document: null };
 	return {
 		bank,
-		document: compileDocument(bank, "serif"),
+		document: compileDocument(bank, bank.profile.design),
 	};
 });
 
@@ -334,13 +336,16 @@ export const exportResumeFn = createServerFn({ method: "POST" })
 	.validator(
 		z.object({
 			format: z.enum(["pdf", "docx"]),
-			template: resumeTemplateSchema,
+			design: resumeDesignSchema.optional(),
 		}),
 	)
 	.handler(async ({ data }) => {
 		const bank = await loadBank();
 		if (!bank) throw new Error("Save contact details first.");
-		const document = compileDocument(bank, data.template);
+		const document = compileDocument(
+			bank,
+			resolveDesign(data.design, bank.profile.design),
+		);
 		const bytes =
 			data.format === "pdf"
 				? await renderPdf(document)
@@ -358,11 +363,14 @@ export const exportResumeFn = createServerFn({ method: "POST" })
 	});
 
 export const parseExportFn = createServerFn({ method: "POST" })
-	.validator(z.object({ template: resumeTemplateSchema }))
+	.validator(z.object({ design: resumeDesignSchema.optional() }))
 	.handler(async ({ data }) => {
 		const bank = await loadBank();
 		if (!bank) throw new Error("Save contact details first.");
-		const document = compileDocument(bank, data.template);
+		const document = compileDocument(
+			bank,
+			resolveDesign(data.design, bank.profile.design),
+		);
 		const bytes = await renderPdf(document);
 		return parsePdf(bytes);
 	});
@@ -436,12 +444,12 @@ export const compileDraftFn = createServerFn({ method: "POST" })
 	.validator(
 		z.object({
 			jobId: z.string().min(1),
-			template: resumeTemplateSchema,
+			design: resumeDesignSchema.optional(),
 			rewrite: z.boolean(),
 		}),
 	)
 	.handler(async ({ data }) => {
-		return compileVersion(data.jobId, data.template, data.rewrite);
+		return compileVersion(data.jobId, data.design, data.rewrite);
 	});
 
 export const updateDraftBulletFn = createServerFn({ method: "POST" })
@@ -480,12 +488,19 @@ export const exportDraftFn = createServerFn({ method: "POST" })
 		if (!row.ready) {
 			throw new Error("Mark the draft ready before exporting.");
 		}
+		const job = await getJob(row.jobId);
+		const bank = await loadBank();
+		const stored = coerceResumeDocument(row.document);
+		const document = {
+			...stored,
+			design: resolveDesign(job.design, stored.design, bank?.profile.design),
+		};
 		const bytes =
 			data.format === "pdf"
-				? await renderPdf(row.document)
-				: await renderDocx(row.document);
+				? await renderPdf(document)
+				: await renderDocx(document);
 		const copy = Uint8Array.from(bytes);
-		const name = slugName(row.document.contact.fullName);
+		const name = slugName(document.contact.fullName);
 		return {
 			filename: `${name}-tailored.${data.format}`,
 			mime:

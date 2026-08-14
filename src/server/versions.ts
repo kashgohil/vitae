@@ -1,15 +1,17 @@
 import { desc, eq } from "drizzle-orm";
-import type {
-	Audit,
-	ReadyChecklist,
-	ResumeDocument,
-	ResumeTemplate,
+import {
+	type Audit,
+	coerceResumeDocument,
+	type ReadyChecklist,
+	type ResumeDesign,
+	type ResumeDocument,
+	resolveDesign,
 } from "#/shared";
 import { type Bank, compileForBrief } from "#/shared/compile";
 import { rewriteError } from "#/shared/lint";
 
 import { auditDocument } from "./audit";
-import { loadBank } from "./bank";
+import { loadBank, requireProfile } from "./bank";
 import { db } from "./db";
 import { documentVersions } from "./db/schema";
 import { getJob } from "./jobs";
@@ -29,13 +31,26 @@ export type VersionRecord = {
 	checklist: ReadyChecklist;
 };
 
+function hydrateDocument(
+	row: typeof documentVersions.$inferSelect,
+	jobDesign: ResumeDesign | null,
+	profileDesign: ResumeDesign | undefined,
+): ResumeDocument {
+	const stored = coerceResumeDocument(row.document);
+	return {
+		...stored,
+		design: resolveDesign(jobDesign, stored.design, profileDesign),
+	};
+}
+
 async function toRecord(
 	row: typeof documentVersions.$inferSelect,
 	jobProfile: Parameters<typeof auditDocument>[0]["jobProfile"],
 	jd: string,
+	document: ResumeDocument,
 ): Promise<VersionRecord> {
 	const { audit, checklist } = await auditDocument({
-		document: row.document,
+		document,
 		jd,
 		jobProfile,
 		gapsReviewed: row.audit?.gapsReviewed ?? false,
@@ -43,7 +58,7 @@ async function toRecord(
 	return {
 		id: row.id,
 		jobId: row.jobId,
-		document: row.document,
+		document,
 		ready: row.ready,
 		createdAt: row.createdAt.toISOString(),
 		audit,
@@ -53,11 +68,14 @@ async function toRecord(
 
 export async function latestVersion(jobId: string) {
 	const job = await getJob(jobId);
+	const profile = await requireProfile();
 	const row = await db.query.documentVersions.findFirst({
 		where: eq(documentVersions.jobId, jobId),
 		orderBy: [desc(documentVersions.createdAt)],
 	});
-	return row ? toRecord(row, job.jobProfile, job.rawJd) : null;
+	if (!row) return null;
+	const document = hydrateDocument(row, job.design, profile.design);
+	return toRecord(row, job.jobProfile, job.rawJd, document);
 }
 
 async function applyWriter(bank: Bank, document: ResumeDocument, jd: string) {
@@ -85,7 +103,7 @@ async function applyWriter(bank: Bank, document: ResumeDocument, jd: string) {
 
 export async function compileVersion(
 	jobId: string,
-	template: ResumeTemplate,
+	design: ResumeDesign | undefined,
 	rewrite: boolean,
 ) {
 	const job = await getJob(jobId);
@@ -96,7 +114,21 @@ export async function compileVersion(
 	const bank = await loadBank();
 	if (!bank) throw new Error("Save contact details first.");
 
-	let document = compileForBrief(bank, job.brief.content, template);
+	const previous = await db.query.documentVersions.findFirst({
+		where: eq(documentVersions.jobId, jobId),
+		orderBy: [desc(documentVersions.createdAt)],
+	});
+	const previousDesign = previous
+		? coerceResumeDocument(previous.document).design
+		: undefined;
+	const resolved = resolveDesign(
+		design,
+		job.design,
+		previousDesign,
+		bank.profile.design,
+	);
+
+	let document = compileForBrief(bank, job.brief.content, resolved);
 	if (rewrite) {
 		document = await applyWriter(bank, document, job.rawJd);
 	}
@@ -138,9 +170,10 @@ export async function updateVersionBullet(input: {
 		),
 	);
 
+	const stored = coerceResumeDocument(row.document);
 	const document: ResumeDocument = {
-		...row.document,
-		experience: row.document.experience.map((role) => ({
+		...stored,
+		experience: stored.experience.map((role) => ({
 			...role,
 			bullets: role.bullets.map((bullet) => {
 				if (bullet.id !== input.bulletId) return bullet;
@@ -178,8 +211,9 @@ export async function acknowledgeGaps(versionId: string) {
 	});
 	if (!row) throw new Error("Draft not found.");
 	const job = await getJob(row.jobId);
+	const document = coerceResumeDocument(row.document);
 	const { audit } = await auditDocument({
-		document: row.document,
+		document,
 		jd: job.rawJd,
 		jobProfile: job.jobProfile,
 		gapsReviewed: true,
@@ -197,8 +231,9 @@ export async function markVersionReady(versionId: string, ready: boolean) {
 	});
 	if (!row) throw new Error("Draft not found.");
 	const job = await getJob(row.jobId);
+	const document = coerceResumeDocument(row.document);
 	const { audit, checklist } = await auditDocument({
-		document: row.document,
+		document,
 		jd: job.rawJd,
 		jobProfile: job.jobProfile,
 		gapsReviewed: row.audit?.gapsReviewed ?? false,
