@@ -14,6 +14,7 @@ export {
 	isEditorialFace,
 	resolveDocxFont,
 } from "./faces";
+export * from "./import-review";
 export * from "./schema";
 export * from "./skills";
 export * from "./templates";

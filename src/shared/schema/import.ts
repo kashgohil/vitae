@@ -41,3 +41,36 @@ export const importProposalSchema = z.object({
 });
 
 export type ImportProposal = z.infer<typeof importProposalSchema>;
+
+export const importExtractorSchema = z.enum([
+	"unpdf",
+	"mammoth",
+	"paste",
+	"json",
+]);
+export const importParserSchema = z.enum([
+	"json-resume",
+	"heuristic",
+	"openrouter",
+]);
+export const importDecisionActionSchema = z.enum([
+	"confirm",
+	"skip",
+	"discard",
+]);
+
+export const importItemDecisionSchema = z.object({
+	action: importDecisionActionSchema,
+	text: z.string().optional(),
+	baseline: z.string().optional(),
+});
+
+export const importApplyInputSchema = z.object({
+	proposal: importProposalSchema,
+	decisions: z.record(z.string(), importItemDecisionSchema),
+});
+
+export type ImportExtractor = z.infer<typeof importExtractorSchema>;
+export type ImportParser = z.infer<typeof importParserSchema>;
+export type ImportDecisionAction = z.infer<typeof importDecisionActionSchema>;
+export type ImportItemDecision = z.infer<typeof importItemDecisionSchema>;
