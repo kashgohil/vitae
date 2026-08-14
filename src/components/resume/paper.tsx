@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 
 import { cn } from "#/lib/utils";
 import type { ResumeDesign, ResumeDocument } from "#/shared";
@@ -18,11 +18,8 @@ import { paperSizeLabel } from "#/shared/paper-size";
 
 export type PaperZoom = "fit" | 1 | 1.5;
 
-/*
- * Width assumed before the column has been measured, so the first paint is
- * close to the settled size instead of a page that snaps to a new scale.
- */
-const UNMEASURED_WIDTH = 520;
+/** Breathing room between the page and the edge of its column. */
+const PAGE_GUTTER = 16;
 
 export function paginateDocument(
 	document: ResumeDocument,
@@ -46,25 +43,6 @@ export function ResumePaper({
 	focusedSourceId?: string | null;
 	compiling?: boolean;
 }) {
-	const frame = useRef<HTMLDivElement>(null);
-	const [width, setWidth] = useState(0);
-
-	/*
-	 * The column is a fixed share of the workspace, so Fit means "scale the page
-	 * to whatever that column currently is". Measured off a zero-height full-width
-	 * element rather than the page stack: the stack's width follows the scale, so
-	 * measuring it to compute that scale would feed back into itself.
-	 */
-	useEffect(() => {
-		const el = frame.current;
-		if (!el) return;
-		const measure = () => setWidth(el.clientWidth);
-		measure();
-		const observer = new ResizeObserver(measure);
-		observer.observe(el);
-		return () => observer.disconnect();
-	}, []);
-
 	if (!document) {
 		return (
 			<div className="paper-empty text-[14px] text-[var(--ink-2)]">
@@ -75,14 +53,34 @@ export function ResumePaper({
 
 	const result = paginateDocument(document, design);
 	const geom = PAGE_GEOMETRY[design.paperSize];
-	const pad = 8;
-	const fitTarget = width > 0 ? width : UNMEASURED_WIDTH;
-	const fitScale = Math.min((fitTarget - pad) / geom.width, 1);
-	const scale = zoom === "fit" ? Math.max(0.15, fitScale) : zoom;
+
+	/*
+	 * Fit fills the column -- a page floating in the middle of a half-width
+	 * preview is wasted space, not restraint.
+	 *
+	 * The scale is a container query, not a measurement: --paper-scale divides
+	 * the column's own width by the page width, so there is no ResizeObserver,
+	 * no re-render on resize, and no first paint at the wrong size before an
+	 * effect corrects it. A fixed zoom just overrides the same variable.
+	 */
+	/* Divided by a length, not a number: length / length is what yields the
+	   plain number scale() needs. Dividing by 612 would give back a length. */
+	const scaleVar =
+		zoom === "fit"
+			? `calc((100cqw - ${PAGE_GUTTER}px) / ${geom.width}px)`
+			: String(zoom);
 
 	return (
-		<div className="paper-area">
-			<div ref={frame} className="paper-measure" aria-hidden />
+		<div
+			className="paper-area"
+			style={
+				{
+					"--paper-scale": scaleVar,
+					"--page-w": `${geom.width}px`,
+					"--page-h": `${geom.height}px`,
+				} as CSSProperties
+			}
+		>
 			<div
 				className={cn("paper-stack", compiling && "paper-compiling")}
 				aria-busy={compiling || undefined}
@@ -92,21 +90,8 @@ export function ResumePaper({
 						{index > 0 ? (
 							<div className="paper-break">Page {index} ends</div>
 						) : null}
-						<div
-							className="paper-frame"
-							style={{
-								width: geom.width * scale,
-								height: geom.height * scale,
-							}}
-						>
-							<div
-								className="paper-sheet"
-								style={{
-									width: geom.width,
-									height: geom.height,
-									transform: `scale(${scale})`,
-								}}
-							>
+						<div className="paper-frame">
+							<div className="paper-sheet">
 								<PaperBlocks
 									blocks={page.blocks}
 									culprits={culprits}

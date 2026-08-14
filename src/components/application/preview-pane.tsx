@@ -173,7 +173,7 @@ export function PreviewPane({
 
 			<div className="preview-foot">
 				{error ? (
-					<Alert variant="destructive">
+					<Alert variant="destructive" className="w-full">
 						<AlertTitle>Export failed</AlertTitle>
 						<AlertDescription>{error}</AlertDescription>
 					</Alert>

@@ -148,10 +148,10 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 				/>
 			</div>
 
-			{/* What the page is, then what is wrong with it, then how to send it. */}
+			{/* What the page is and how to send it, on one line. */}
 			<div className="preview-foot">
 				{error ? (
-					<Alert variant="destructive">
+					<Alert variant="destructive" className="w-full">
 						<AlertTitle>Export failed</AlertTitle>
 						<AlertDescription>{error}</AlertDescription>
 					</Alert>

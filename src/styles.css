@@ -646,10 +646,14 @@ pre code {
   padding: 0 12px 12px;
 }
 
+/* One line: status on the left, export on the right. Anything that genuinely
+   needs its own row asks for it with w-full. */
 .preview-foot {
-  display: grid;
-  gap: 8px;
-  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 8px 12px;
   background: var(--chrome);
   border-top: 1px solid var(--ink);
   box-shadow: inset 0 1px 0 var(--bevel-hi);
@@ -774,19 +778,17 @@ pre code {
 }
 
 /*
- * The area is the column; the stack is the page at whatever scale is set, so it
- * can be wider than the column when zoomed in and the preview scrolls to it.
- * "safe" keeps the near edge reachable instead of centring it out of view.
+ * The area is the column, and it is the container the page scales against:
+ * --paper-scale is set from 100cqw, so Fit fills the column with no JS. The
+ * stack is the page at that scale, so it can be wider than the column when
+ * zoomed past it and the preview scrolls. "safe" keeps the near edge reachable
+ * instead of centring it out of view.
  */
 .paper-area {
+  container-type: inline-size;
   display: grid;
   justify-items: safe center;
   width: 100%;
-}
-
-.paper-measure {
-  width: 100%;
-  height: 0;
 }
 
 .paper-stack {
@@ -825,15 +827,21 @@ pre code {
   border-top: 1px dashed var(--ink);
 }
 
+/* The page at the current scale. Both boxes derive from the same variable, so
+   the frame and the sheet inside it can never disagree about the size. */
 .paper-frame {
   position: relative;
-  max-width: 100%;
+  width: calc(var(--page-w) * var(--paper-scale));
+  height: calc(var(--page-h) * var(--paper-scale));
 }
 
 .paper-sheet {
   position: absolute;
   top: 0;
   left: 0;
+  width: var(--page-w);
+  height: var(--page-h);
+  transform: scale(var(--paper-scale));
   transform-origin: top left;
   background: var(--paper);
   color: var(--paper-ink);
