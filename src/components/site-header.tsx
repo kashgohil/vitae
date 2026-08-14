@@ -17,7 +17,7 @@ export function SiteHeader() {
 				</Link>
 				<nav className="flex items-center gap-3">
 					{isPending ? (
-						<span className="text-sm text-[var(--sea-ink-soft)]">…</span>
+						<span className="text-sm text-[var(--ink-2)]">…</span>
 					) : session?.user ? (
 						<>
 							<Link to="/app" className="nav-link text-sm">
@@ -29,7 +29,7 @@ export function SiteHeader() {
 							<Link to="/app/import" className="nav-link text-sm">
 								Import
 							</Link>
-							<span className="hidden text-sm text-[var(--sea-ink-soft)] sm:inline">
+							<span className="hidden text-sm text-[var(--ink-2)] sm:inline">
 								{session.user.email}
 							</span>
 							<Button

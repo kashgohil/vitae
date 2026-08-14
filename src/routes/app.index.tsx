@@ -62,7 +62,7 @@ function BankPage() {
 				<div>
 					<p className="island-kicker">Evidence bank</p>
 					<h1 className="display-title mt-2 mb-1 text-3xl">Write the facts</h1>
-					<p className="mt-0 max-w-xl text-[var(--sea-ink-soft)]">
+					<p className="mt-0 max-w-xl text-[var(--ink-2)]">
 						Nothing is invented. Confirmed evidence becomes the page. Dates stay
 						YYYY-MM so parsers can calculate tenure.
 					</p>
@@ -78,14 +78,14 @@ function BankPage() {
 					<div className="mt-3 flex flex-wrap gap-2">
 						<button
 							type="button"
-							className={`rounded-full border px-3 py-1 text-sm ${template === "serif" ? "border-[var(--lagoon-deep)] bg-white" : "border-[var(--line)]"}`}
+							className={`rounded-full border px-3 py-1 text-sm ${template === "serif" ? "border-[var(--brand)] bg-[var(--brand-wash)]" : "border-[var(--hairline)]"}`}
 							onClick={() => setTemplate("serif")}
 						>
 							Serif
 						</button>
 						<button
 							type="button"
-							className={`rounded-full border px-3 py-1 text-sm ${template === "sans" ? "border-[var(--lagoon-deep)] bg-white" : "border-[var(--line)]"}`}
+							className={`rounded-full border px-3 py-1 text-sm ${template === "sans" ? "border-[var(--brand)] bg-[var(--brand-wash)]" : "border-[var(--hairline)]"}`}
 							onClick={() => setTemplate("sans")}
 						>
 							Sans

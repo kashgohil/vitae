@@ -62,7 +62,7 @@ export function DraftPanel({
 		return (
 			<section className="island-shell rounded-2xl p-5 text-sm">
 				<p className="island-kicker">Tailored draft</p>
-				<p className="mt-3 mb-0 text-[var(--sea-ink-soft)]">
+				<p className="mt-3 mb-0 text-[var(--ink-2)]">
 					Approve the brief to compile a draft. Every line will cite evidence.
 				</p>
 			</section>
@@ -72,21 +72,21 @@ export function DraftPanel({
 	return (
 		<section className="island-shell rounded-2xl p-5">
 			<p className="island-kicker">Tailored draft</p>
-			<p className="mt-2 mb-4 text-sm text-[var(--sea-ink-soft)]">
+			<p className="mt-2 mb-4 text-sm text-[var(--ink-2)]">
 				Compiled from the brief. Edits are rejected if they add numbers, tools,
 				or posting language the bank does not support.
 			</p>
 			<div className="mb-4 flex flex-wrap items-center gap-2">
 				<button
 					type="button"
-					className={`rounded-full border px-3 py-1 text-sm ${template === "serif" ? "border-[var(--lagoon-deep)] bg-white" : "border-[var(--line)]"}`}
+					className={`rounded-full border px-3 py-1 text-sm ${template === "serif" ? "border-[var(--brand)] bg-[var(--brand-wash)]" : "border-[var(--hairline)]"}`}
 					onClick={() => setTemplate("serif")}
 				>
 					Serif
 				</button>
 				<button
 					type="button"
-					className={`rounded-full border px-3 py-1 text-sm ${template === "sans" ? "border-[var(--lagoon-deep)] bg-white" : "border-[var(--line)]"}`}
+					className={`rounded-full border px-3 py-1 text-sm ${template === "sans" ? "border-[var(--brand)] bg-[var(--brand-wash)]" : "border-[var(--hairline)]"}`}
 					onClick={() => setTemplate("sans")}
 				>
 					Sans
@@ -148,7 +148,7 @@ export function DraftPanel({
 							{role.bullets.map((bullet) => (
 								<form
 									key={bullet.id}
-									className="grid gap-2 rounded-lg border border-[var(--line)] p-3"
+									className="grid gap-2 rounded-lg border border-[var(--hairline)] p-3"
 									onSubmit={async (event) => {
 										event.preventDefault();
 										const form = new FormData(event.currentTarget);
@@ -175,15 +175,15 @@ export function DraftPanel({
 									<textarea
 										name="text"
 										defaultValue={bullet.text}
-										className="min-h-16 w-full rounded-md border border-input bg-white/70 px-3 py-2 text-sm"
+										className="min-h-16 w-full rounded-md border border-input bg-[var(--surface-2)] px-3 py-2 text-sm"
 									/>
 									<input
 										name="talkingPoint"
 										defaultValue={bullet.talkingPoint ?? ""}
 										placeholder="Talking point for the interview"
-										className="h-9 w-full rounded-md border border-input bg-white/70 px-3 text-sm"
+										className="h-9 w-full rounded-md border border-input bg-[var(--surface-2)] px-3 text-sm"
 									/>
-									<p className="m-0 text-xs text-[var(--sea-ink-soft)]">
+									<p className="m-0 text-xs text-[var(--ink-2)]">
 										Cites {bullet.evidenceIds.join(", ")}
 									</p>
 									<Button type="submit" size="sm" variant="outline">

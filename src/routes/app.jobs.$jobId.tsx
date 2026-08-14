@@ -42,7 +42,7 @@ function JobPage() {
 	return (
 		<main className="page-wrap py-10">
 			<p className="mb-3 text-sm">
-				<Link to="/app/jobs" className="text-[var(--sea-ink-soft)]">
+				<Link to="/app/jobs" className="text-[var(--ink-2)]">
 					← Jobs
 				</Link>
 			</p>
@@ -50,7 +50,7 @@ function JobPage() {
 			<h1 className="display-title mt-2 mb-1 text-3xl">
 				{job.title ?? "Untitled role"}
 			</h1>
-			<p className="mt-0 mb-8 text-[var(--sea-ink-soft)]">
+			<p className="mt-0 mb-8 text-[var(--ink-2)]">
 				{job.company ?? "Company not extracted"}
 				{job.brief?.approvedAt ? " · approved" : " · draft"}
 			</p>
@@ -177,7 +177,7 @@ function JobPage() {
 								<div>
 									<p className="field-label">Lead with this evidence</p>
 									{brief.leadEvidenceIds.length === 0 ? (
-										<p className="m-0 text-[var(--sea-ink-soft)]">
+										<p className="m-0 text-[var(--ink-2)]">
 											No confirmed evidence matches yet. Add facts in the bank.
 										</p>
 									) : (
@@ -221,7 +221,7 @@ function JobPage() {
 				<aside className="grid gap-4">
 					<section className="island-shell rounded-2xl p-5">
 						<p className="island-kicker">Gaps</p>
-						<p className="mt-2 mb-3 text-sm text-[var(--sea-ink-soft)]">
+						<p className="mt-2 mb-3 text-sm text-[var(--ink-2)]">
 							These are missing from the bank. They will not be invented.
 						</p>
 						{brief && brief.gaps.length > 0 ? (
@@ -229,10 +229,10 @@ function JobPage() {
 								{brief.gaps.map((gap) => (
 									<li
 										key={gap.skill}
-										className="rounded-lg border border-[var(--line)] px-3 py-2 text-sm"
+										className="rounded-lg border border-[var(--hairline)] px-3 py-2 text-sm"
 									>
 										<span className="font-medium">{gap.skill}</span>
-										<span className="ml-2 text-[var(--sea-ink-soft)]">
+										<span className="ml-2 text-[var(--ink-2)]">
 											{gap.required ? "required" : "preferred"}
 										</span>
 									</li>

@@ -165,7 +165,7 @@ export function ExperienceList({ bank }: { bank: Bank | null }) {
 	return (
 		<section className="island-shell rounded-2xl p-5">
 			<p className="island-kicker">Experience</p>
-			<p className="mt-2 mb-4 text-sm text-[var(--sea-ink-soft)]">
+			<p className="mt-2 mb-4 text-sm text-[var(--ink-2)]">
 				Dates are YYYY-MM. Evidence you add here is attested and confirmed.
 			</p>
 
@@ -173,7 +173,7 @@ export function ExperienceList({ bank }: { bank: Bank | null }) {
 				{(bank?.roles ?? []).map((role) => (
 					<article
 						key={role.id}
-						className="rounded-xl border border-[var(--line)] bg-white/55 p-4"
+						className="rounded-xl border border-[var(--hairline)] bg-[var(--surface-2)] p-4"
 					>
 						<form
 							className="field-grid"
@@ -269,7 +269,7 @@ export function ExperienceList({ bank }: { bank: Bank | null }) {
 							{role.evidence.map((item) => (
 								<form
 									key={item.id}
-									className="field-grid rounded-lg border border-[var(--line)] p-3"
+									className="field-grid rounded-lg border border-[var(--hairline)] p-3"
 									onSubmit={async (event) => {
 										event.preventDefault();
 										const form = readForm(event);
@@ -394,7 +394,7 @@ export function ExperienceList({ bank }: { bank: Bank | null }) {
 							))}
 
 							<form
-								className="field-grid rounded-lg bg-[var(--foam)] p-3"
+								className="field-grid rounded-lg bg-[var(--surface-2)] p-3"
 								onSubmit={async (event) => {
 									event.preventDefault();
 									const form = readForm(event);
@@ -482,7 +482,7 @@ export function ExperienceList({ bank }: { bank: Bank | null }) {
 				))}
 
 				<form
-					className="field-grid rounded-xl border border-dashed border-[var(--line)] p-4"
+					className="field-grid rounded-xl border border-dashed border-[var(--hairline)] p-4"
 					onSubmit={async (event) => {
 						event.preventDefault();
 						const form = readForm(event);
@@ -685,12 +685,12 @@ export function ExtraLists({ bank }: { bank: Bank | null }) {
 					{(bank?.skills ?? []).map((item) => (
 						<li
 							key={item.id}
-							className="flex items-center gap-2 rounded-full border border-[var(--chip-line)] bg-[var(--chip-bg)] px-3 py-1 text-sm"
+							className="flex items-center gap-2 rounded-full border border-[var(--hairline)] bg-[var(--surface-2)] px-3 py-1 text-sm"
 						>
 							{item.name}
 							<button
 								type="button"
-								className="text-[var(--sea-ink-soft)]"
+								className="text-[var(--ink-2)]"
 								onClick={async () => {
 									await removeSkill({ data: { id: item.id } });
 									await refresh();
@@ -724,7 +724,7 @@ export function ExtraLists({ bank }: { bank: Bank | null }) {
 						<input
 							name="name"
 							required
-							className="h-9 w-full rounded-md border border-input bg-white/70 px-3 text-sm"
+							className="h-9 w-full rounded-md border border-input bg-[var(--surface-2)] px-3 text-sm"
 						/>
 					</Field>
 					<NativeSelect label="Group" name="group" defaultValue="technical">

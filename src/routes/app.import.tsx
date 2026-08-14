@@ -38,7 +38,7 @@ function ImportPage() {
 			<h1 className="display-title mt-2 mb-2 text-3xl">
 				Read an existing resume
 			</h1>
-			<p className="mt-0 mb-6 max-w-xl text-[var(--sea-ink-soft)]">
+			<p className="mt-0 mb-6 max-w-xl text-[var(--ink-2)]">
 				Accepts a resume PDF/DOCX, pasted text, or a JSON Resume file. Facts
 				land unconfirmed — attest them in the bank before they compile.
 			</p>

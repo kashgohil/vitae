@@ -3,7 +3,7 @@ import type { ParseHealth } from "#/shared";
 export function ParsePanel({ report }: { report: ParseHealth | null }) {
 	if (!report) {
 		return (
-			<div className="island-shell mt-4 rounded-xl p-4 text-sm text-[var(--sea-ink-soft)]">
+			<div className="island-shell mt-4 rounded-xl p-4 text-sm text-[var(--ink-2)]">
 				Export or run a parse check to see the structured record a parser would
 				store.
 			</div>
@@ -41,7 +41,7 @@ function Row({ label, value }: { label: string; value: string | null }) {
 	return (
 		<div>
 			<dt className="field-label mb-0">{label}</dt>
-			<dd className="m-0 text-[var(--sea-ink)]">{value || "—"}</dd>
+			<dd className="m-0 text-[var(--ink)]">{value || "—"}</dd>
 		</div>
 	);
 }

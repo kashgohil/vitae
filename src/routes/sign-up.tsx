@@ -60,7 +60,7 @@ function SignUpPage() {
 						Create account
 					</Button>
 				</form>
-				<p className="mt-5 text-sm text-[var(--sea-ink-soft)]">
+				<p className="mt-5 text-sm text-[var(--ink-2)]">
 					Already have one?{" "}
 					<Link to="/sign-in" className="underline">
 						Sign in

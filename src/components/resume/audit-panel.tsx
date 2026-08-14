@@ -9,7 +9,7 @@ export function AuditPanel({
 }) {
 	return (
 		<div className="grid gap-3 text-sm">
-			<div className="rounded-lg border border-[var(--line)] p-3">
+			<div className="rounded-lg border border-[var(--hairline)] p-3">
 				<p className="field-label mb-2">Ready checklist</p>
 				<ul className="m-0 grid gap-1 p-0">
 					<Check
@@ -35,16 +35,16 @@ export function AuditPanel({
 					<Check ok={checklist.canExport} label="Clear to mark ready" />
 				</ul>
 			</div>
-			<div className="rounded-lg border border-[var(--line)] p-3">
+			<div className="rounded-lg border border-[var(--hairline)] p-3">
 				<p className="field-label mb-2">Parse</p>
 				<p className="m-0">
 					{audit.parse.ok ? "Clean extract" : audit.parse.issues.join(" ")}
 				</p>
-				<p className="mt-2 mb-0 text-[var(--sea-ink-soft)]">
+				<p className="mt-2 mb-0 text-[var(--ink-2)]">
 					{audit.parse.extracted.name} · {audit.parse.extracted.email}
 				</p>
 			</div>
-			<div className="rounded-lg border border-[var(--line)] p-3">
+			<div className="rounded-lg border border-[var(--hairline)] p-3">
 				<p className="field-label mb-2">Job fit</p>
 				<ul className="mt-0 mb-0 pl-5">
 					{audit.fit.requiredSkills.map((item) => (
@@ -57,7 +57,7 @@ export function AuditPanel({
 				</ul>
 			</div>
 			{audit.slop.fingerprints.length > 0 ? (
-				<div className="rounded-lg border border-[var(--line)] p-3">
+				<div className="rounded-lg border border-[var(--hairline)] p-3">
 					<p className="field-label mb-2">Slop</p>
 					<ul className="mt-0 mb-0 pl-5">
 						{audit.slop.fingerprints.map((item) => (

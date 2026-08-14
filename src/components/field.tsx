@@ -44,7 +44,7 @@ export function TextField({
 				defaultValue={defaultValue}
 				required={required}
 				placeholder={placeholder}
-				className="bg-white/70"
+				className="bg-[var(--surface-2)]"
 			/>
 		</Field>
 	);
@@ -67,7 +67,7 @@ export function AreaField({
 				name={name}
 				defaultValue={defaultValue}
 				placeholder={placeholder}
-				className="bg-white/70"
+				className="bg-[var(--surface-2)]"
 			/>
 		</Field>
 	);
@@ -89,7 +89,7 @@ export function NativeSelect({
 			<select
 				name={name}
 				defaultValue={defaultValue}
-				className="h-9 w-full rounded-md border border-input bg-white/70 px-3 text-sm"
+				className="h-9 w-full rounded-md border border-input bg-[var(--surface-2)] px-3 text-sm"
 			>
 				{children}
 			</select>

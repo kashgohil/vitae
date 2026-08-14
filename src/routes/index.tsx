@@ -17,7 +17,7 @@ function Home() {
 			<h1 className="display-title mt-4 max-w-2xl text-5xl leading-[1.05] font-medium">
 				Evidence first. Then the resume.
 			</h1>
-			<p className="mt-5 max-w-xl text-lg text-[var(--sea-ink-soft)]">
+			<p className="mt-5 max-w-xl text-lg text-[var(--ink-2)]">
 				A parser-safe page compiled from facts you attested — not a chatbot
 				rewrite.
 			</p>

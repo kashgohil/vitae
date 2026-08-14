@@ -29,7 +29,7 @@ function JobsPage() {
 		<main className="page-wrap py-10">
 			<p className="island-kicker">Strategy</p>
 			<h1 className="display-title mt-2 mb-2 text-3xl">Target a job</h1>
-			<p className="mt-0 mb-6 max-w-xl text-[var(--sea-ink-soft)]">
+			<p className="mt-0 mb-6 max-w-xl text-[var(--ink-2)]">
 				Paste a posting. Vitae extracts the requirements and writes a brief from
 				evidence you already attested. Missing skills stay gaps.
 			</p>
@@ -76,7 +76,7 @@ function JobsPage() {
 			<section>
 				<p className="island-kicker mb-3">Saved postings</p>
 				{jobs.length === 0 ? (
-					<p className="text-sm text-[var(--sea-ink-soft)]">None yet.</p>
+					<p className="text-sm text-[var(--ink-2)]">None yet.</p>
 				) : (
 					<ul className="grid gap-3 p-0">
 						{jobs.map((job) => (
@@ -89,7 +89,7 @@ function JobsPage() {
 										{job.title ?? "Untitled role"}
 										{job.company ? ` · ${job.company}` : ""}
 									</p>
-									<p className="mt-1 mb-0 text-sm text-[var(--sea-ink-soft)]">
+									<p className="mt-1 mb-0 text-sm text-[var(--ink-2)]">
 										{job.brief?.approvedAt ? "Brief approved" : "Brief draft"}
 									</p>
 								</div>
