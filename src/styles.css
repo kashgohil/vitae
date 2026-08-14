@@ -175,6 +175,9 @@
   --input: var(--ink);
   --ring: var(--ink);
   --radius: 0px;
+
+  /* The top bar, and everything that has to sit under it. */
+  --bar-h: 54px;
 }
 
 @theme inline {
@@ -272,7 +275,7 @@ pre code {
 .import-workspace {
   display: grid;
   grid-template-columns: 190px minmax(0, 1fr) max-content;
-  min-height: calc(100vh - 42px);
+  min-height: calc(100vh - var(--bar-h));
 }
 
 .profile-rail,
@@ -353,17 +356,44 @@ pre code {
   box-shadow: inset 0 1px 0 var(--bevel-hi);
 }
 
+.app-bar-inner {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  height: var(--bar-h);
+  padding: 0 16px;
+}
+
+.wordmark {
+  display: flex;
+  align-self: center;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+}
+
+.wordmark-mark {
+  flex: none;
+  width: 15px;
+  height: 15px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--bevel-lo);
+}
+
 .app-tab {
   display: flex;
   align-items: center;
   margin-bottom: -1px;
-  padding: 0 12px;
+  padding: 0 16px;
   border: 1px solid transparent;
   border-bottom: 0;
   color: var(--ink-2);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  letter-spacing: -0.006em;
   text-decoration: none;
 }
 
@@ -447,7 +477,7 @@ pre code {
   .application-workspace[data-preview="open"] .application-preview {
     display: block;
     position: fixed;
-    top: 42px;
+    top: var(--bar-h);
     right: 0;
     bottom: 0;
     z-index: 10;

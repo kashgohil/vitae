@@ -37,18 +37,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 	return (
 		<div>
 			<header className="app-bar">
-				<div className="flex h-[42px] items-stretch gap-4 px-4">
-					<Link
-						to="/profile"
-						className="flex items-center gap-2 self-center no-underline"
-					>
-						<span
-							className="size-3 border border-[var(--ink)] bg-[var(--ink)] shadow-[2px_2px_0_var(--bevel-lo)]"
-							aria-hidden
-						/>
-						<span className="text-[13px] font-semibold tracking-[0.02em]">
-							VITAE
-						</span>
+				<div className="app-bar-inner">
+					<Link to="/profile" className="wordmark">
+						<span className="wordmark-mark" aria-hidden />
+						VITAE
 					</Link>
 					<nav className="flex items-end">
 						<Link

@@ -8,15 +8,10 @@ export function SiteHeader() {
 
 	return (
 		<header className="app-bar">
-			<div className="page-wrap flex h-[42px] items-center justify-between">
-				<Link to="/" className="flex items-center gap-2 no-underline">
-					<span
-						className="size-3 border border-[var(--ink)] bg-[var(--ink)] shadow-[2px_2px_0_var(--bevel-lo)]"
-						aria-hidden
-					/>
-					<span className="text-[13px] font-semibold tracking-[0.02em]">
-						VITAE
-					</span>
+			<div className="app-bar-inner page-wrap items-center justify-between px-0">
+				<Link to="/" className="wordmark">
+					<span className="wordmark-mark" aria-hidden />
+					VITAE
 				</Link>
 				<nav className="flex items-center gap-2">
 					{session?.user ? (
