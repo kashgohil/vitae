@@ -37,10 +37,10 @@ export function ExperienceSection({ bank }: { bank: Bank | null }) {
 
 	if (!bank) {
 		return (
-			<section>
-				<h1 className="text-[21px] leading-[1.15] font-semibold tracking-[-0.03em]">
-					Experience
-				</h1>
+			<section className="editor-sheet">
+				<div className="editor-head">
+					<h1>Experience</h1>
+				</div>
 				<Empty className="mt-6 border border-dashed border-[var(--hairline-strong)]">
 					<EmptyHeader>
 						<EmptyTitle>Add your contact details first</EmptyTitle>
@@ -61,15 +61,15 @@ export function ExperienceSection({ bank }: { bank: Bank | null }) {
 	}
 
 	return (
-		<section className="grid gap-4">
-			<div>
-				<h1 className="text-[21px] leading-[1.15] font-semibold tracking-[-0.03em]">
-					Experience
-				</h1>
-				<p className="mt-1 text-[14px] text-[var(--ink-2)]">
-					{roles.length} {roles.length === 1 ? "role" : "roles"} · {facts}{" "}
-					{facts === 1 ? "fact" : "facts"}
-				</p>
+		<section className="editor-sheet">
+			<div className="editor-head">
+				<div>
+					<h1>Experience</h1>
+					<p>
+						{roles.length} {roles.length === 1 ? "role" : "roles"} · {facts}{" "}
+						{facts === 1 ? "fact" : "facts"}
+					</p>
+				</div>
 			</div>
 			{roles.length === 0 ? (
 				<Empty className="border border-dashed border-[var(--hairline-strong)]">

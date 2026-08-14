@@ -270,6 +270,109 @@ pre code {
   gap: 0.85rem;
 }
 
+/*
+ * The editor is a printed form, so it gets a measure. Left unbounded it
+ * inherits the whole column and you end up typing a name into a 1300px box.
+ */
+.editor-sheet {
+  max-width: 760px;
+}
+
+.editor-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--ink);
+}
+
+.editor-head h1 {
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.12;
+  font-weight: 600;
+  letter-spacing: -0.024em;
+}
+
+.editor-head p {
+  margin: 0.25rem 0 0;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* A ruled group of rows, the way a paper form blocks its questions. */
+.form-group {
+  margin-bottom: 1.5rem;
+}
+
+.form-group > .label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.form-rows {
+  border-top: 1px solid var(--ink);
+}
+
+/* Label in the left margin, value in the field -- and the field is only as
+   wide as what it holds, set by data-size. */
+.frow {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  align-items: center;
+  gap: 0 1rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px dotted var(--bevel-lo);
+}
+
+.frow > label,
+.frow-label {
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.frow-field[data-size="sm"] {
+  max-width: 9rem;
+}
+
+.frow-field[data-size="md"] {
+  max-width: 15rem;
+}
+
+.frow-field[data-size="lg"] {
+  max-width: 24rem;
+}
+
+.frow-note {
+  grid-column: 2;
+  margin: 0.25rem 0 0;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 599px) {
+  .frow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+
+  .frow-note {
+    grid-column: 1;
+  }
+
+  .frow-field[data-size] {
+    max-width: none;
+  }
+}
+
+
 .profile-workspace,
 .application-workspace,
 .import-workspace {

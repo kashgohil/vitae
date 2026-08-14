@@ -1,7 +1,7 @@
 import { useServerFn } from "@tanstack/react-start";
 import { useState } from "react";
 
-import { Field } from "#/components/field";
+import { FormGroup, FormRow } from "#/components/field";
 import { Input } from "#/components/ui/input";
 import { useAutosave } from "#/hooks/use-autosave";
 import { saveContactFn } from "#/server/functions";
@@ -82,99 +82,131 @@ export function ContactSection({ profile }: { profile: Profile | null }) {
 	}
 
 	return (
-		<section className="grid gap-4">
-			<div>
-				<h1 className="text-[21px] leading-[1.15] font-semibold tracking-[-0.03em]">
-					Contact
-				</h1>
-				<p className="mt-1 text-[14px] text-[var(--ink-2)]">
-					Name and email are required before anything else can be saved.
-				</p>
+		<section className="editor-sheet">
+			<div className="editor-head">
+				<div>
+					<h1>Contact</h1>
+					<p>Name and email are required before anything else can be saved.</p>
+				</div>
+				<span className="label whitespace-nowrap">
+					{contactReady(draft) ? "Complete" : "Incomplete"}
+				</span>
 			</div>
-			<div className="field-grid">
-				<Field label="Full name">
-					<Input
-						value={draft.fullName}
-						onChange={(event) => patch({ fullName: event.target.value })}
-						onBlur={() => void flush()}
-						autoComplete="name"
-					/>
-				</Field>
-				<Field label="Headline">
-					<Input
-						value={draft.headline}
-						onChange={(event) => patch({ headline: event.target.value })}
-						onBlur={() => void flush()}
-						placeholder="Senior software engineer"
-					/>
-				</Field>
-				<div className="grid gap-3 sm:grid-cols-2">
-					<Field label="Email">
+
+			<FormGroup label="Identity">
+				<FormRow label="Full name" size="lg">
+					{({ id }) => (
 						<Input
+							id={id}
+							value={draft.fullName}
+							onChange={(event) => patch({ fullName: event.target.value })}
+							onBlur={() => void flush()}
+							autoComplete="name"
+						/>
+					)}
+				</FormRow>
+				<FormRow label="Headline" size="lg">
+					{({ id }) => (
+						<Input
+							id={id}
+							value={draft.headline}
+							onChange={(event) => patch({ headline: event.target.value })}
+							onBlur={() => void flush()}
+							placeholder="Senior software engineer"
+						/>
+					)}
+				</FormRow>
+			</FormGroup>
+
+			<FormGroup label="Reaching you">
+				<FormRow label="Email" size="lg">
+					{({ id }) => (
+						<Input
+							id={id}
 							type="email"
 							value={draft.email}
 							onChange={(event) => patch({ email: event.target.value })}
 							onBlur={() => void flush()}
 							autoComplete="email"
 						/>
-					</Field>
-					<Field label="Phone">
+					)}
+				</FormRow>
+				<FormRow label="Phone" size="md">
+					{({ id }) => (
 						<Input
+							id={id}
 							type="tel"
 							value={draft.phone}
 							onChange={(event) => patch({ phone: event.target.value })}
 							onBlur={() => void flush()}
 							autoComplete="tel"
 						/>
-					</Field>
-				</div>
-				<div className="grid gap-3 sm:grid-cols-3">
-					<Field label="City">
+					)}
+				</FormRow>
+			</FormGroup>
+
+			<FormGroup label="Location">
+				<FormRow label="City" size="md">
+					{({ id }) => (
 						<Input
+							id={id}
 							value={draft.city}
 							onChange={(event) => patch({ city: event.target.value })}
 							onBlur={() => void flush()}
 							autoComplete="address-level2"
 						/>
-					</Field>
-					<Field label="Region">
+					)}
+				</FormRow>
+				<FormRow label="Region" size="md">
+					{({ id }) => (
 						<Input
+							id={id}
 							value={draft.region}
 							onChange={(event) => patch({ region: event.target.value })}
 							onBlur={() => void flush()}
 							autoComplete="address-level1"
 						/>
-					</Field>
-					<Field label="Country">
+					)}
+				</FormRow>
+				<FormRow label="Country" size="md">
+					{({ id }) => (
 						<Input
+							id={id}
 							value={draft.country}
 							onChange={(event) => patch({ country: event.target.value })}
 							onBlur={() => void flush()}
 							autoComplete="country-name"
 						/>
-					</Field>
-				</div>
-				<div className="grid gap-3 sm:grid-cols-2">
-					<Field label="LinkedIn">
+					)}
+				</FormRow>
+			</FormGroup>
+
+			<FormGroup label="Links">
+				<FormRow label="LinkedIn">
+					{({ id }) => (
 						<Input
+							id={id}
 							type="url"
 							value={draft.linkedin}
 							onChange={(event) => patch({ linkedin: event.target.value })}
 							onBlur={() => void flush()}
 							placeholder="https://"
 						/>
-					</Field>
-					<Field label="Website">
+					)}
+				</FormRow>
+				<FormRow label="Website">
+					{({ id }) => (
 						<Input
+							id={id}
 							type="url"
 							value={draft.website}
 							onChange={(event) => patch({ website: event.target.value })}
 							onBlur={() => void flush()}
 							placeholder="https://"
 						/>
-					</Field>
-				</div>
-			</div>
+					)}
+				</FormRow>
+			</FormGroup>
 		</section>
 	);
 }

@@ -47,10 +47,10 @@ import { focusFirstField, isValidUrl, useRefresh } from "./helpers";
 
 function NeedsProfile({ title }: { title: string }) {
 	return (
-		<section>
-			<h1 className="text-[21px] leading-[1.15] font-semibold tracking-[-0.03em]">
-				{title}
-			</h1>
+		<section className="editor-sheet">
+			<div className="editor-head">
+				<h1>{title}</h1>
+			</div>
 			<Empty className="mt-6 border border-dashed border-[var(--hairline-strong)]">
 				<EmptyHeader>
 					<EmptyTitle>Add your contact details first</EmptyTitle>
@@ -203,14 +203,14 @@ export function EducationSection({ bank }: { bank: Bank | null }) {
 	}
 
 	return (
-		<section className="grid gap-4">
-			<div>
-				<h1 className="text-[21px] leading-[1.15] font-semibold tracking-[-0.03em]">
-					Education
-				</h1>
-				<p className="mt-1 text-[14px] text-[var(--ink-2)]">
-					{items.length} {items.length === 1 ? "entry" : "entries"}
-				</p>
+		<section className="editor-sheet">
+			<div className="editor-head">
+				<div>
+					<h1>Education</h1>
+					<p>
+						{items.length} {items.length === 1 ? "entry" : "entries"}
+					</p>
+				</div>
 			</div>
 			{items.length === 0 ? (
 				<Empty className="border border-dashed border-[var(--hairline-strong)]">
@@ -366,14 +366,14 @@ export function CertificationsSection({ bank }: { bank: Bank | null }) {
 	}
 
 	return (
-		<section className="grid gap-4">
-			<div>
-				<h1 className="text-[21px] leading-[1.15] font-semibold tracking-[-0.03em]">
-					Certifications
-				</h1>
-				<p className="mt-1 text-[14px] text-[var(--ink-2)]">
-					{items.length} {items.length === 1 ? "entry" : "entries"}
-				</p>
+		<section className="editor-sheet">
+			<div className="editor-head">
+				<div>
+					<h1>Certifications</h1>
+					<p>
+						{items.length} {items.length === 1 ? "entry" : "entries"}
+					</p>
+				</div>
 			</div>
 			{items.length === 0 ? (
 				<Empty className="border border-dashed border-[var(--hairline-strong)]">
@@ -462,14 +462,14 @@ export function SkillsSection({ bank }: { bank: Bank | null }) {
 	}
 
 	return (
-		<section className="grid gap-4">
-			<div>
-				<h1 className="text-[21px] leading-[1.15] font-semibold tracking-[-0.03em]">
-					Skills
-				</h1>
-				<p className="mt-1 text-[14px] text-[var(--ink-2)]">
-					{items.length} {items.length === 1 ? "skill" : "skills"}
-				</p>
+		<section className="editor-sheet">
+			<div className="editor-head">
+				<div>
+					<h1>Skills</h1>
+					<p>
+						{items.length} {items.length === 1 ? "skill" : "skills"}
+					</p>
+				</div>
 			</div>
 			{items.length === 0 ? (
 				<Empty className="border border-dashed border-[var(--hairline-strong)]">

@@ -18,14 +18,14 @@ export function ReviewSection({ bank }: { bank: Bank | null }) {
 	const total = groups.reduce((sum, group) => sum + group.facts.length, 0);
 
 	return (
-		<section className="grid gap-4">
-			<div>
-				<h1 className="text-[21px] leading-[1.15] font-semibold tracking-[-0.03em]">
-					Needs review
-				</h1>
-				<p className="mt-1 text-[14px] text-[var(--ink-2)]">
-					{total} {total === 1 ? "fact" : "facts"} waiting to be confirmed
-				</p>
+		<section className="editor-sheet">
+			<div className="editor-head">
+				<div>
+					<h1>Needs review</h1>
+					<p>
+						{total} {total === 1 ? "fact" : "facts"} waiting to be confirmed
+					</p>
+				</div>
 			</div>
 			{groups.length === 0 ? (
 				<Empty className="border border-dashed border-[var(--hairline-strong)]">
