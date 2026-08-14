@@ -1,8 +1,14 @@
 import { desc, eq } from "drizzle-orm";
-import type { ResumeDocument, ResumeTemplate, SlopReport } from "#/shared";
+import type {
+	Audit,
+	ReadyChecklist,
+	ResumeDocument,
+	ResumeTemplate,
+} from "#/shared";
 import { type Bank, compileForBrief } from "#/shared/compile";
-import { lintDocument, rewriteError } from "#/shared/lint";
+import { rewriteError } from "#/shared/lint";
 
+import { auditDocument } from "./audit";
 import { loadBank } from "./bank";
 import { db } from "./db";
 import { documentVersions } from "./db/schema";
@@ -19,20 +25,29 @@ export type VersionRecord = {
 	document: ResumeDocument;
 	ready: boolean;
 	createdAt: string;
-	slop: SlopReport;
+	audit: Audit;
+	checklist: ReadyChecklist;
 };
 
-function toRecord(
+async function toRecord(
 	row: typeof documentVersions.$inferSelect,
+	jobProfile: Parameters<typeof auditDocument>[0]["jobProfile"],
 	jd: string,
-): VersionRecord {
+): Promise<VersionRecord> {
+	const { audit, checklist } = await auditDocument({
+		document: row.document,
+		jd,
+		jobProfile,
+		gapsReviewed: row.audit?.gapsReviewed ?? false,
+	});
 	return {
 		id: row.id,
 		jobId: row.jobId,
 		document: row.document,
 		ready: row.ready,
 		createdAt: row.createdAt.toISOString(),
-		slop: lintDocument(row.document, jd),
+		audit,
+		checklist,
 	};
 }
 
@@ -42,7 +57,7 @@ export async function latestVersion(jobId: string) {
 		where: eq(documentVersions.jobId, jobId),
 		orderBy: [desc(documentVersions.createdAt)],
 	});
-	return row ? toRecord(row, job.rawJd) : null;
+	return row ? toRecord(row, job.jobProfile, job.rawJd) : null;
 }
 
 async function applyWriter(bank: Bank, document: ResumeDocument, jd: string) {
@@ -86,24 +101,21 @@ export async function compileVersion(
 		document = await applyWriter(bank, document, job.rawJd);
 	}
 
+	const { audit } = await auditDocument({
+		document,
+		jd: job.rawJd,
+		jobProfile: job.jobProfile,
+		gapsReviewed: false,
+	});
 	const id = newId();
 	await db.insert(documentVersions).values({
 		id,
 		jobId,
 		document,
+		audit,
 		ready: false,
 	});
-	return toRecord(
-		{
-			id,
-			jobId,
-			document,
-			audit: null,
-			ready: false,
-			createdAt: new Date(),
-		},
-		job.rawJd,
-	);
+	return latestVersion(jobId);
 }
 
 export async function updateVersionBullet(input: {
@@ -147,11 +159,36 @@ export async function updateVersionBullet(input: {
 		})),
 	};
 
+	const { audit } = await auditDocument({
+		document,
+		jd: job.rawJd,
+		jobProfile: job.jobProfile,
+		gapsReviewed: row.audit?.gapsReviewed ?? false,
+	});
 	await db
 		.update(documentVersions)
-		.set({ document, ready: false })
+		.set({ document, audit, ready: false })
 		.where(eq(documentVersions.id, row.id));
-	return toRecord({ ...row, document, ready: false }, job.rawJd);
+	return latestVersion(row.jobId);
+}
+
+export async function acknowledgeGaps(versionId: string) {
+	const row = await db.query.documentVersions.findFirst({
+		where: eq(documentVersions.id, versionId),
+	});
+	if (!row) throw new Error("Draft not found.");
+	const job = await getJob(row.jobId);
+	const { audit } = await auditDocument({
+		document: row.document,
+		jd: job.rawJd,
+		jobProfile: job.jobProfile,
+		gapsReviewed: true,
+	});
+	await db
+		.update(documentVersions)
+		.set({ audit, ready: false })
+		.where(eq(documentVersions.id, row.id));
+	return latestVersion(row.jobId);
 }
 
 export async function markVersionReady(versionId: string, ready: boolean) {
@@ -159,13 +196,23 @@ export async function markVersionReady(versionId: string, ready: boolean) {
 		where: eq(documentVersions.id, versionId),
 	});
 	if (!row) throw new Error("Draft not found.");
-	await getJob(row.jobId);
+	const job = await getJob(row.jobId);
+	const { audit, checklist } = await auditDocument({
+		document: row.document,
+		jd: job.rawJd,
+		jobProfile: job.jobProfile,
+		gapsReviewed: row.audit?.gapsReviewed ?? false,
+	});
+	if (ready && !checklist.canExport) {
+		throw new Error(
+			"Checklist is not clear: fix parse failures and blocking slop, and review remaining required gaps.",
+		);
+	}
 	await db
 		.update(documentVersions)
-		.set({ ready })
+		.set({ audit, ready })
 		.where(eq(documentVersions.id, versionId));
-	const job = await getJob(row.jobId);
-	return toRecord({ ...row, ready }, job.rawJd);
+	return latestVersion(row.jobId);
 }
 
 export async function requireOwnedVersion(versionId: string) {
