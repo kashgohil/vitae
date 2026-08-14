@@ -5,6 +5,21 @@ import type { ParseHealth } from "#/shared";
 const emailRe = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
 const dateRe = /\b\d{4}-(0[1-9]|1[0-2])\b/g;
 
+function firstLineName(line: string): string | null {
+	const trimmed = line.trim();
+	if (!trimmed) return null;
+	const cut = trimmed.search(emailRe);
+	if (cut > 0) {
+		return (
+			trimmed
+				.slice(0, cut)
+				.replace(/[|·•]\s*$/, "")
+				.trim() || trimmed
+		);
+	}
+	return trimmed;
+}
+
 function sectionAfter(text: string, heading: string): string {
 	const start = text.search(new RegExp(`^${heading}\\s*$`, "im"));
 	if (start < 0) return "";
@@ -36,7 +51,7 @@ export function parseResumeText(body: string): ParseHealth {
 		.split(/\n+/)
 		.map((line) => line.trim())
 		.filter(Boolean);
-	const name = lines[0] ?? null;
+	const name = firstLineName(lines[0] ?? "");
 	const email = body.match(emailRe)?.[0] ?? null;
 	const dates = [...body.matchAll(dateRe)].map((match) => match[0]);
 	const uniqueDates = [...new Set(dates)];
