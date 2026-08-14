@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
 
 import { BriefSection } from "#/components/application/brief-section";
 import { ChecksSection } from "#/components/application/checks-section";
@@ -11,6 +10,7 @@ import {
 import { PreviewPane } from "#/components/application/preview-pane";
 import { RequirementsSection } from "#/components/application/requirements-section";
 import { SectionRail } from "#/components/application/section-rail";
+import { usePreviewMode } from "#/components/resume/preview-chrome";
 import { Button } from "#/components/ui/button";
 import { SaveStatusProvider } from "#/hooks/use-autosave";
 import { getBankFn, getDraftFn, getJobFn } from "#/server/functions";
@@ -41,7 +41,7 @@ function ApplicationPage() {
 	const search = Route.useSearch();
 	const approved = Boolean(job.brief?.approvedAt);
 	const section = search.section ?? (approved ? "draft" : "brief");
-	const [previewOpen, setPreviewOpen] = useState(false);
+	const [previewMode, setPreviewMode] = usePreviewMode();
 	const brief = job.brief?.content ?? null;
 	const fit =
 		job.jobProfile && bank
@@ -50,10 +50,7 @@ function ApplicationPage() {
 
 	return (
 		<SaveStatusProvider>
-			<div
-				className="application-workspace"
-				data-preview={previewOpen ? "open" : "closed"}
-			>
+			<div className="application-workspace" data-preview={previewMode}>
 				<SectionRail
 					applicationId={job.id}
 					title={job.title}
@@ -71,10 +68,14 @@ function ApplicationPage() {
 							size="sm"
 							variant="secondary"
 							className="preview-toggle"
-							onClick={() => setPreviewOpen((open) => !open)}
-							aria-expanded={previewOpen}
+							onClick={() =>
+								setPreviewMode((mode) =>
+									mode === "closed" ? "open" : "closed",
+								)
+							}
+							aria-expanded={previewMode !== "closed"}
 						>
-							{previewOpen ? "Hide preview" : "Preview"}
+							{previewMode === "closed" ? "Preview" : "Hide preview"}
 						</Button>
 					</div>
 					{section === "requirements" ? (
@@ -102,6 +103,7 @@ function ApplicationPage() {
 					<PreviewPane
 						document={draft?.document ?? null}
 						versionId={draft?.id}
+						jobId={job.id}
 						ready={Boolean(draft?.ready)}
 						checklist={draft?.checklist}
 					/>

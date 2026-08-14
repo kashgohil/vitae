@@ -1,95 +1,152 @@
-import { cn } from "#/lib/utils";
-import type { ResumeDocument } from "#/shared";
-import { contactLine, formatYearMonthRange } from "#/shared/plain-text";
+import { useEffect, useRef, useState } from "react";
 
-export function ResumePaper({ document }: { document: ResumeDocument | null }) {
+import { cn } from "#/lib/utils";
+import type { ResumeDesign, ResumeDocument } from "#/shared";
+import { BUNDLED_METRICS, cssFontStack } from "#/shared/metrics";
+import {
+	type Block,
+	PAGE_GEOMETRY,
+	type PaginateResult,
+	paginate,
+} from "#/shared/paginate";
+import { paperSizeLabel } from "#/shared/paper-size";
+
+export type PaperZoom = "fit" | 1 | 1.5;
+
+export function paginateDocument(
+	document: ResumeDocument,
+	design: ResumeDesign,
+): PaginateResult {
+	return paginate({ ...document, design }, design, BUNDLED_METRICS);
+}
+
+export function ResumePaper({
+	document,
+	design,
+	zoom,
+	culprits = [],
+	focusedSourceId,
+}: {
+	document: ResumeDocument | null;
+	design: ResumeDesign;
+	zoom: PaperZoom;
+	culprits?: string[];
+	focusedSourceId?: string | null;
+}) {
+	const frame = useRef<HTMLDivElement>(null);
+	const [width, setWidth] = useState(0);
+
+	useEffect(() => {
+		const el = frame.current;
+		if (!el) return;
+		const measure = () => setWidth(el.clientWidth);
+		measure();
+		const observer = new ResizeObserver(measure);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, []);
+
 	if (!document) {
 		return (
-			<div className="paper text-sm text-[#5b6a68]">
+			<div className="paper-empty text-[14px] text-[var(--ink-2)]">
 				Save contact details to see the page.
 			</div>
 		);
 	}
 
-	const times = document.design.typography.face === "times";
+	const result = paginateDocument(document, design);
+	const geom = PAGE_GEOMETRY[design.paperSize];
+	const pad = 8;
+	const fitScale = width > 0 ? Math.min((width - pad) / geom.width, 1) : 0.4;
+	const scale = zoom === "fit" ? Math.max(0.15, fitScale) : zoom;
 
 	return (
-		<article className={cn("paper", times ? "paper-serif" : "paper-sans")}>
-			<h1 className="m-0 text-[1.55rem] leading-none">
-				{document.contact.fullName}
-			</h1>
-			<p className="mt-2 mb-1 text-[0.95rem] text-[#3d4a48]">
-				{document.headline}
-			</p>
-			<p className="mt-0 mb-3 text-[0.78rem] text-[#5b6a68]">
-				{contactLine(document)}
-			</p>
-			{document.summary ? (
-				<p className="mt-0 mb-3 text-[0.92rem]">{document.summary}</p>
-			) : null}
-
-			{document.experience.length > 0 ? (
-				<section>
-					<h2>Experience</h2>
-					{document.experience.map((role) => (
-						<div key={role.roleId} className="mb-3">
-							<p className="m-0 font-semibold">
-								{role.title}, {role.employer}
-							</p>
-							<p className="mt-0.5 mb-1 text-[0.78rem] text-[#5b6a68]">
-								{formatYearMonthRange(role.startDate, role.endDate)}
-								{role.location ? ` | ${role.location}` : ""}
-							</p>
-							{role.bullets.length > 0 ? (
-								<ul>
-									{role.bullets.map((bullet) => (
-										<li key={bullet.id}>{bullet.text}</li>
-									))}
-								</ul>
-							) : null}
-							{role.skillsUsed.length > 0 ? (
-								<p className="mt-1 mb-0 text-[0.78rem] text-[#5b6a68]">
-									Skills used: {role.skillsUsed.join(", ")}
-								</p>
-							) : null}
+		<div ref={frame} className="paper-stack">
+			{result.pages.map((page, index) => (
+				<div key={page.index}>
+					{index > 0 ? <div className="paper-break">page break</div> : null}
+					<div
+						className="paper-frame"
+						style={{
+							width: geom.width * scale,
+							height: geom.height * scale,
+						}}
+					>
+						<div
+							className="paper-sheet"
+							style={{
+								width: geom.width,
+								height: geom.height,
+								transform: `scale(${scale})`,
+							}}
+						>
+							{page.blocks.map((block) => (
+								<PaperBlock
+									key={`${page.index}-${block.kind}-${block.y}-${block.text ?? ""}`}
+									block={block}
+									warn={Boolean(
+										block.sourceId && culprits.includes(block.sourceId),
+									)}
+									focused={
+										Boolean(block.sourceId) &&
+										block.sourceId === focusedSourceId
+									}
+								/>
+							))}
 						</div>
-					))}
-				</section>
-			) : null}
-
-			{document.education.length > 0 ? (
-				<section>
-					<h2>Education</h2>
-					{document.education.map((item) => (
-						<p key={item.id} className="my-1">
-							{[item.degree, item.field, item.institution]
-								.filter(Boolean)
-								.join(", ")}
-							{item.startDate || item.endDate
-								? ` · ${formatYearMonthRange(item.startDate ?? "", item.endDate ?? null)}`
-								: ""}
+						<p className="paper-folio tabular-nums">
+							{page.index + 1} / {result.pages.length}
 						</p>
-					))}
-				</section>
-			) : null}
+						<p className="paper-size-tag">{paperSizeLabel(design.paperSize)}</p>
+					</div>
+				</div>
+			))}
+		</div>
+	);
+}
 
-			{document.certifications.length > 0 ? (
-				<section>
-					<h2>Certifications</h2>
-					{document.certifications.map((item) => (
-						<p key={item.id} className="my-1">
-							{[item.name, item.issuer, item.date].filter(Boolean).join(", ")}
-						</p>
-					))}
-				</section>
-			) : null}
-
-			{document.skills.length > 0 ? (
-				<section>
-					<h2>Skills</h2>
-					<p className="my-1">{document.skills.join(", ")}</p>
-				</section>
-			) : null}
-		</article>
+function PaperBlock({
+	block,
+	warn,
+	focused,
+}: {
+	block: Block;
+	warn: boolean;
+	focused: boolean;
+}) {
+	if (block.kind === "rule") {
+		return (
+			<div
+				className="paper-rule"
+				style={{
+					left: block.x,
+					top: block.y,
+					width: block.width,
+					height: block.height || 0.6,
+				}}
+			/>
+		);
+	}
+	return (
+		<p
+			id={block.sourceId ? `paper-${block.sourceId}` : undefined}
+			className={cn(
+				"paper-run",
+				block.color === "mute" && "paper-run-mute",
+				warn && "paper-run-warn",
+				focused && "paper-run-focus",
+			)}
+			style={{
+				left: block.x,
+				top: block.y,
+				width: block.width,
+				height: block.height,
+				fontFamily: cssFontStack(block.face),
+				fontSize: block.sizePt,
+				fontWeight: block.weight,
+			}}
+		>
+			{block.text}
+		</p>
 	);
 }

@@ -15,6 +15,7 @@ import {
 import { PreviewPane } from "#/components/profile/preview-pane";
 import { ReviewSection } from "#/components/profile/review-section";
 import { SectionRail } from "#/components/profile/section-rail";
+import { usePreviewMode } from "#/components/resume/preview-chrome";
 import { Button } from "#/components/ui/button";
 import {
 	Empty,
@@ -46,15 +47,12 @@ function ProfilePage() {
 	const section = search.section ?? "contact";
 	const review = search.review === 1;
 	const [scratch, setScratch] = useState(false);
-	const [previewOpen, setPreviewOpen] = useState(false);
+	const [previewMode, setPreviewMode] = usePreviewMode();
 	const firstRun = !bank && !scratch && !review;
 
 	return (
 		<SaveStatusProvider>
-			<div
-				className="profile-workspace"
-				data-preview={previewOpen ? "open" : "closed"}
-			>
+			<div className="profile-workspace" data-preview={previewMode}>
 				<SectionRail bank={bank} section={section} review={review} />
 				<main className="profile-editor">
 					<div className="mb-4 flex justify-end">
@@ -63,10 +61,14 @@ function ProfilePage() {
 							size="sm"
 							variant="secondary"
 							className="preview-toggle"
-							onClick={() => setPreviewOpen((open) => !open)}
-							aria-expanded={previewOpen}
+							onClick={() =>
+								setPreviewMode((mode) =>
+									mode === "closed" ? "open" : "closed",
+								)
+							}
+							aria-expanded={previewMode !== "closed"}
 						>
-							{previewOpen ? "Hide preview" : "Preview"}
+							{previewMode === "closed" ? "Preview" : "Hide preview"}
 						</Button>
 					</div>
 					{firstRun ? (

@@ -85,6 +85,7 @@ export function DraftLine({
 
 	return (
 		<article
+			id={`line-${bullet.id}`}
 			className={cn(
 				"grid gap-3 rounded-[10px] border p-3",
 				rejected

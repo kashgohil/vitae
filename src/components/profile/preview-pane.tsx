@@ -1,12 +1,21 @@
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { ResumePaper } from "#/components/resume/paper";
+import {
+	type PaperZoom,
+	paginateDocument,
+	ResumePaper,
+} from "#/components/resume/paper";
+import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { exportResumeFn } from "#/server/functions";
+import { exportResumeFn, saveProfileDesignFn } from "#/server/functions";
+import type { ResumeDesign } from "#/shared";
 import type { Bank } from "#/shared/compile";
 import { compileDocument } from "#/shared/compile";
+import { defaultDesign } from "#/shared/schema/design";
+
+import { useRefresh } from "./helpers";
 
 function downloadBase64(filename: string, mime: string, base64: string) {
 	const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
@@ -21,15 +30,35 @@ function downloadBase64(filename: string, mime: string, base64: string) {
 
 export function PreviewPane({ bank }: { bank: Bank | null }) {
 	const exportResume = useServerFn(exportResumeFn);
+	const saveDesign = useServerFn(saveProfileDesignFn);
+	const refresh = useRefresh();
+	const incoming = bank?.profile.design;
+	const [design, setDesign] = useState<ResumeDesign>(
+		() => incoming ?? defaultDesign(),
+	);
+	const [zoom, setZoom] = useState<PaperZoom>("fit");
+	const [focused, setFocused] = useState<string | null>(null);
 	const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const document = bank ? compileDocument(bank, bank.profile.design) : null;
+	const compiled = bank ? compileDocument(bank, design) : null;
+	const result = compiled ? paginateDocument(compiled, design) : null;
+
+	useEffect(() => {
+		if (incoming) setDesign(incoming);
+	}, [incoming]);
+
+	async function commit(next: ResumeDesign) {
+		setDesign(next);
+		if (!bank) return;
+		await saveDesign({ data: { design: next } });
+		await refresh();
+	}
 
 	async function runExport(format: "pdf" | "docx") {
 		try {
 			setBusy(format);
 			setError(null);
-			const file = await exportResume({ data: { format } });
+			const file = await exportResume({ data: { format, design } });
 			downloadBase64(file.filename, file.mime, file.base64);
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : "Export failed.");
@@ -38,11 +67,21 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 		}
 	}
 
+	function jump(sourceId: string) {
+		setFocused(sourceId);
+		document
+			.getElementById(`paper-${sourceId}`)
+			?.scrollIntoView({ block: "center" });
+		const role = document.getElementById(`role-${sourceId}`);
+		role?.scrollIntoView({ block: "center" });
+	}
+
 	return (
 		<div className="grid gap-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="m-0 text-[12px] text-[var(--ink-3)]">
-					Standard · Source Serif · 10.5pt
+					Standard · {design.typography.face === "times" ? "Times" : "Arial"} ·{" "}
+					{design.typography.sizePt}pt
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button
@@ -62,13 +101,39 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 					</Button>
 				</div>
 			</div>
+			<PaperToolbar
+				zoom={zoom}
+				onZoom={setZoom}
+				paperSize={design.paperSize}
+				onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
+			/>
 			{error ? (
 				<Alert variant="destructive">
 					<AlertTitle>Export failed</AlertTitle>
 					<AlertDescription>{error}</AlertDescription>
 				</Alert>
 			) : null}
-			<ResumePaper document={document} />
+			<ResumePaper
+				document={compiled}
+				design={design}
+				zoom={zoom}
+				culprits={result?.fit.culprits}
+				focusedSourceId={focused}
+			/>
+			{compiled && result ? (
+				<FitReport
+					document={compiled}
+					design={design}
+					result={result}
+					onTighten={(leading) =>
+						void commit({
+							...design,
+							typography: { ...design.typography, leading },
+						})
+					}
+					onJump={jump}
+				/>
+			) : null}
 		</div>
 	);
 }

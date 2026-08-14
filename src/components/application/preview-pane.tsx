@@ -1,30 +1,60 @@
+import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { StatusChip } from "#/components/application/status-chip";
-import { ResumePaper } from "#/components/resume/paper";
+import {
+	type PaperZoom,
+	paginateDocument,
+	ResumePaper,
+} from "#/components/resume/paper";
+import { FitReport, PaperToolbar } from "#/components/resume/preview-chrome";
 import { Alert, AlertDescription, AlertTitle } from "#/components/ui/alert";
 import { Button } from "#/components/ui/button";
-import { exportDraftFn } from "#/server/functions";
-import type { ReadyChecklist, ResumeDocument } from "#/shared";
+import { exportDraftFn, saveJobDesignFn } from "#/server/functions";
+import type { ReadyChecklist, ResumeDesign, ResumeDocument } from "#/shared";
+import { defaultDesign } from "#/shared/schema/design";
 
-import { downloadBase64, failingCheckCount } from "./helpers";
+import { downloadBase64, failingCheckCount, useRefresh } from "./helpers";
 
 export function PreviewPane({
 	document,
 	versionId,
+	jobId,
 	ready,
 	checklist,
 }: {
 	document: ResumeDocument | null;
 	versionId?: string;
+	jobId: string;
 	ready: boolean;
 	checklist?: ReadyChecklist;
 }) {
 	const exportDraft = useServerFn(exportDraftFn);
+	const saveDesign = useServerFn(saveJobDesignFn);
+	const navigate = useNavigate();
+	const refresh = useRefresh();
+	const incoming = document?.design;
+	const [design, setDesign] = useState<ResumeDesign>(
+		() => incoming ?? defaultDesign(),
+	);
+	const [zoom, setZoom] = useState<PaperZoom>("fit");
+	const [focused, setFocused] = useState<string | null>(null);
 	const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const left = checklist ? failingCheckCount(checklist) : 0;
+	const paged = document ? { ...document, design } : null;
+	const result = paged ? paginateDocument(paged, design) : null;
+
+	useEffect(() => {
+		if (incoming) setDesign(incoming);
+	}, [incoming]);
+
+	async function commit(next: ResumeDesign) {
+		setDesign(next);
+		await saveDesign({ data: { jobId, design: next } });
+		await refresh();
+	}
 
 	async function runExport(format: "pdf" | "docx") {
 		if (!versionId) return;
@@ -32,7 +62,7 @@ export function PreviewPane({
 			setBusy(format);
 			setError(null);
 			const file = await exportDraft({
-				data: { versionId, format },
+				data: { versionId, format, design },
 			});
 			downloadBase64(file.filename, file.mime, file.base64);
 		} catch (cause) {
@@ -40,6 +70,19 @@ export function PreviewPane({
 		} finally {
 			setBusy(null);
 		}
+	}
+
+	function jump(sourceId: string) {
+		setFocused(sourceId);
+		globalThis.document
+			.getElementById(`paper-${sourceId}`)
+			?.scrollIntoView({ block: "center" });
+		void navigate({
+			to: "/applications/$applicationId",
+			params: { applicationId: jobId },
+			search: { section: "draft" },
+			hash: `line-${sourceId}`,
+		});
 	}
 
 	return (
@@ -54,10 +97,37 @@ export function PreviewPane({
 					</StatusChip>
 				) : null}
 			</div>
-			<ResumePaper document={document} />
+			<PaperToolbar
+				zoom={zoom}
+				onZoom={setZoom}
+				paperSize={design.paperSize}
+				onPaperSize={(paperSize) => void commit({ ...design, paperSize })}
+			/>
+			<ResumePaper
+				document={paged}
+				design={design}
+				zoom={zoom}
+				culprits={result?.fit.culprits}
+				focusedSourceId={focused}
+			/>
+			{paged && result ? (
+				<FitReport
+					document={paged}
+					design={design}
+					result={result}
+					onTighten={(leading) =>
+						void commit({
+							...design,
+							typography: { ...design.typography, leading },
+						})
+					}
+					onJump={jump}
+				/>
+			) : null}
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<p className="m-0 text-[12px] text-[var(--ink-3)]">
-					Standard · Source Serif · 10.5pt
+					Standard · {design.typography.face === "times" ? "Times" : "Arial"} ·{" "}
+					{design.typography.sizePt}pt
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button
