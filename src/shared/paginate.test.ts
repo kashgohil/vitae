@@ -4,6 +4,7 @@ import { BUNDLED_METRICS, facePair } from "./metrics";
 import {
 	columnGeometry,
 	isLayoutChrome,
+	MAX_JUSTIFY_STRETCH,
 	paginate,
 	SMALL_CAPS,
 	toWinAnsi,
@@ -494,6 +495,36 @@ describe("templates", () => {
 					const baselines = new Set(row.map(baselineOf));
 					expect([template, y, baselines.size]).toEqual([template, y, 1]);
 				}
+			}
+		}
+	});
+
+	/*
+	 * The engine does not hyphenate, so a justified line over this measure could
+	 * be asked to more than double its word spaces to reach the margin. A river
+	 * that wide reads as a fault in the page, and a page half justified and half
+	 * ragged reads as two faults.
+	 */
+	test("a justified line never opens a river, and none is set alone", () => {
+		for (const roles of [1, 3, 6] as const) {
+			const doc = fixtureDocument({ roles, bullets: 3, bulletWords: 26 });
+			const design = applyTemplate(doc.design, "standard");
+			expect(TEMPLATE_REGISTRY.standard.body).toBe("justified");
+			const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+			const body = result.pages
+				.flatMap((page) => page.blocks)
+				.filter((block) => block.kind === "text" && block.text);
+			const pair = facePair(BUNDLED_METRICS, design.typography.face);
+			for (const block of body.filter((item) => item.justify)) {
+				const metrics = block.weight === 600 ? pair.bold : pair.regular;
+				const gaps = (block.text ?? "").split(" ").filter(Boolean).length - 1;
+				const slack =
+					block.width - widthOfText(block.text ?? "", metrics, block.sizePt);
+				const spaceWidth = widthOfText(" ", metrics, block.sizePt);
+				if (gaps < 1 || slack <= 0) continue;
+				expect(slack / gaps / spaceWidth).toBeLessThanOrEqual(
+					MAX_JUSTIFY_STRETCH,
+				);
 			}
 		}
 	});

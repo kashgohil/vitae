@@ -128,6 +128,12 @@ type Run = BlockStyle & {
 	absorb?: boolean;
 	/** Sit on this baseline rather than the run's own size. */
 	baseline?: number;
+	/**
+	 * This paragraph asked to be justified and could not be, because a line in
+	 * it would have needed a river to reach the measure. It is the signal that
+	 * the document cannot be set justified, not a setting of its own.
+	 */
+	loose?: true;
 };
 
 type RoleParts = {
@@ -503,6 +509,52 @@ function lineGap(sizePt: number, gap: number): number {
 	return Math.max(gap, sizePt * MIN_ADVANCE);
 }
 
+/**
+ * How far a word space may open before justification costs more than a flush
+ * right edge buys. The engine does not hyphenate, so over a long measure a line
+ * turns up now and then that only a doubled space could stretch, and a river
+ * running down the page reads worse than a ragged edge ever did.
+ */
+export const MAX_JUSTIFY_STRETCH = 0.35;
+
+/**
+ * How far the word spaces on a line would have to open to reach the measure,
+ * as a share of a space's own width.
+ */
+function justifyStretch(
+	line: string,
+	metrics: FaceMetrics,
+	sizePt: number,
+	width: number,
+): number {
+	const gaps = line.split(" ").filter(Boolean).length - 1;
+	if (gaps < 1) return 0;
+	const spaceWidth = widthOfText(" ", metrics, sizePt);
+	if (spaceWidth <= 0) return 0;
+	const slack = width - widthOfText(line, metrics, sizePt);
+	return slack <= 0 ? 0 : slack / gaps / spaceWidth;
+}
+
+/**
+ * A paragraph is set one way throughout: justifying some of its lines and
+ * letting the rest fall ragged reads as a mistake rather than as a setting. So
+ * one line too loose to justify takes the whole paragraph with it.
+ */
+function paragraphJustifies(
+	lines: string[],
+	metrics: FaceMetrics,
+	sizePt: number,
+	width: number,
+): boolean {
+	// The line that ends a text is set as it falls, so it never votes.
+	return lines
+		.slice(0, -1)
+		.every(
+			(line) =>
+				justifyStretch(line, metrics, sizePt, width) <= MAX_JUSTIFY_STRETCH,
+		);
+}
+
 function makeRun(
 	engine: Engine,
 	text: string,
@@ -526,6 +578,14 @@ function makeRun(
 	const lines = wrapText(text, metrics, opts.size, maxWidth, opts.firstWidth);
 	const gap = lineGap(opts.size, opts.gap);
 	const last = lines.length - 1;
+	const justifies =
+		opts.justify === true &&
+		paragraphJustifies(
+			lines,
+			metrics,
+			opts.size,
+			opts.width ?? opts.maxWidth ?? maxWidth,
+		);
 	return lines.map((line, index) => {
 		/* A centred line is measured, not stretched: it takes its own width and
 		   the slack is split either side of it. */
@@ -554,7 +614,8 @@ function makeRun(
 			align: opts.align,
 			// The line that ends a text is set as it falls. Stretching it would
 			// space out a half-empty line to the full measure.
-			justify: opts.justify && index < last ? true : undefined,
+			justify: justifies && index < last ? true : undefined,
+			loose: opts.justify === true && !justifies ? true : undefined,
 		};
 	});
 }
@@ -843,16 +904,29 @@ function flowRuns(
 	}
 	if (line.length > 0) lines.push(line);
 
+	/* The measure a line falls short of, over the width of a space: a paragraph
+	   whose lines cannot reach the measure without a river is set ragged. */
+	const naturalWidth = (words_: Word[]) =>
+		words_.reduce((total, word) => total + word.width, 0) +
+		(words_.length - 1) * spaceWidth;
+	const justifies =
+		opts.justify === true &&
+		spaceWidth > 0 &&
+		lines.slice(0, -1).every((words_) => {
+			const gaps = words_.length - 1;
+			if (gaps < 1) return true;
+			const slack = maxWidth - naturalWidth(words_);
+			return slack <= 0 || slack / gaps / spaceWidth <= MAX_JUSTIFY_STRETCH;
+		});
+
 	const runs: Run[] = [];
 	const gap = lineGap(size, opts.gap);
 	lines.forEach((words_, index) => {
 		const last = index === lines.length - 1;
 		const gaps = words_.length - 1;
-		const natural =
-			words_.reduce((total, word) => total + word.width, 0) + gaps * spaceWidth;
+		const natural = naturalWidth(words_);
 		// Only a line with another after it is opened out to the measure.
-		const stretch =
-			opts.justify && !last && gaps > 0 ? (maxWidth - natural) / gaps : 0;
+		const stretch = justifies && !last && gaps > 0 ? (maxWidth - natural) / gaps : 0;
 		let x = opts.offsetX ?? 0;
 		let index_ = 0;
 		while (index_ < words_.length) {
@@ -880,6 +954,7 @@ function flowRuns(
 				advance: false,
 				italic: segment?.italic,
 				justify: stretch > 0 && inner > 0 ? true : undefined,
+				loose: opts.justify === true && !justifies ? true : undefined,
 			});
 			x += runWidth + spaceWidth + stretch;
 		}
@@ -1822,6 +1897,31 @@ function splitIndex(runs: Run[], spaceLeft: number): number {
 	return fit;
 }
 
+/** Every run a list of clusters holds, whatever shape it holds them in. */
+function clusterRuns(clusters: Cluster[]): Run[] {
+	return clusters.flatMap((cluster) =>
+		cluster.kind === "role"
+			? [
+					...cluster.role.header,
+					...cluster.role.bullets.flat(),
+					...cluster.role.tail,
+				]
+			: cluster.runs,
+	);
+}
+
+/**
+ * A document is set one way. Justifying the paragraphs that happen to fall
+ * within the measure and letting the rest run ragged reads as a fault in the
+ * page rather than as a setting, so one paragraph the engine had to refuse
+ * takes the whole document ragged with it.
+ */
+function justificationHolds(...groups: Cluster[][]): boolean {
+	return !groups.some((clusters) =>
+		clusterRuns(clusters).some((run) => run.loose),
+	);
+}
+
 function makeEngine(
 	design: ResumeDesign,
 	metrics: MetricsTable,
@@ -1873,15 +1973,26 @@ export function paginate(
 		sections.includes(id),
 	);
 
-	const header = headerClusters({ ...doc, design }, headerEngine);
-	const mainClusters = sectionClusters(
-		{ ...doc, design },
-		mainEngine,
-		mainSections,
-	);
-	const sideClusters = sideEngine
-		? sectionClusters({ ...doc, design }, sideEngine, sideSections)
-		: [];
+	const build = (main: Engine, side: Engine | null) => ({
+		header: headerClusters({ ...doc, design }, headerEngine),
+		mainClusters: sectionClusters({ ...doc, design }, main, mainSections),
+		sideClusters: side
+			? sectionClusters({ ...doc, design }, side, sideSections)
+			: [],
+	});
+
+	let { header, mainClusters, sideClusters } = build(mainEngine, sideEngine);
+	/* Set once to find out whether the measure can carry it, and if it cannot,
+	   set again ragged -- the second pass is the same arithmetic, not a guess. */
+	if (
+		mainEngine.justifyBody &&
+		!justificationHolds(header, mainClusters, sideClusters)
+	) {
+		({ header, mainClusters, sideClusters } = build(
+			{ ...mainEngine, justifyBody: false },
+			sideEngine ? { ...sideEngine, justifyBody: false } : null,
+		));
+	}
 
 	const pages: Page[] = [{ index: 0, blocks: [] }];
 	const bottom = geom.height - PAGE_MARGIN_Y;
