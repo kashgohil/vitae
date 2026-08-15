@@ -13,6 +13,7 @@ export const templateIdSchema = z.enum([
 export const sectionIdSchema = z.enum([
 	"summary",
 	"experience",
+	"projects",
 	"education",
 	"certifications",
 	"skills",

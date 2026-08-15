@@ -30,6 +30,17 @@ export const importProposalSchema = z.object({
 			endDate: yearMonthSchema.optional(),
 		}),
 	),
+	projects: z
+		.array(
+			z.object({
+				name: z.string().min(1),
+				description: z.string().optional(),
+				url: z.string().optional(),
+				startDate: yearMonthSchema.optional(),
+				endDate: yearMonthSchema.optional(),
+			}),
+		)
+		.default([]),
 	certifications: z.array(
 		z.object({
 			name: z.string().min(1),

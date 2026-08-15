@@ -35,6 +35,7 @@ export const FACE_LABEL = FACE_LABEL_FROM_FACES;
 export const SECTION_LABEL: Record<SectionId, string> = {
 	summary: "Summary",
 	experience: "Experience",
+	projects: "Projects",
 	education: "Education",
 	certifications: "Certifications",
 	skills: "Skills",
@@ -108,18 +109,43 @@ export function sectionsEqual(
 
 export function defaultSectionsFor(template: TemplateId): SectionId[] {
 	if (template === "academic") {
-		return ["summary", "education", "experience", "certifications", "skills"];
+		return [
+			"summary",
+			"education",
+			"experience",
+			"projects",
+			"certifications",
+			"skills",
+		];
 	}
 	if (template === "skills-first") {
-		return ["skills", "summary", "experience", "education", "certifications"];
+		return [
+			"skills",
+			"summary",
+			"experience",
+			"projects",
+			"education",
+			"certifications",
+		];
 	}
 	return [...DEFAULT_SECTIONS];
 }
 
+const LEGACY_DEFAULT_SECTIONS: SectionId[] = [
+	"summary",
+	"experience",
+	"education",
+	"certifications",
+	"skills",
+];
+
 const AUTO_SECTION_ORDERS: SectionId[][] = [
 	[...DEFAULT_SECTIONS],
+	LEGACY_DEFAULT_SECTIONS,
 	defaultSectionsFor("academic"),
+	["summary", "education", "experience", "certifications", "skills"],
 	defaultSectionsFor("skills-first"),
+	["skills", "summary", "experience", "education", "certifications"],
 ];
 
 export function applyFace(
@@ -203,7 +229,7 @@ export const TEMPLATE_REGISTRY: Record<TemplateId, TemplateSpec> = {
 		sidebar: {
 			side: "right",
 			widthPct: 34,
-			sections: ["skills", "education", "certifications"],
+			sections: ["skills", "projects", "education", "certifications"],
 		},
 		header: "stacked",
 		rule: "underline",

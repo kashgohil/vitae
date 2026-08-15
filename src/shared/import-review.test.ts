@@ -32,6 +32,7 @@ const proposal: ImportProposal = {
 	education: [
 		{ institution: "Home study", degree: "Independent", field: "Mathematics" },
 	],
+	projects: [],
 	certifications: [],
 	skills: ["Mathematics", "Notes"],
 };

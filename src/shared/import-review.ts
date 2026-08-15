@@ -9,6 +9,7 @@ import type {
 export const IMPORT_SECTIONS = [
 	"contact",
 	"experience",
+	"projects",
 	"education",
 	"certifications",
 	"skills",
@@ -26,7 +27,14 @@ export type ImportFlag = {
 export type ImportReviewItem = {
 	id: string;
 	section: ImportSection;
-	kind: "contact" | "role" | "bullet" | "education" | "certification" | "skill";
+	kind:
+		| "contact"
+		| "role"
+		| "bullet"
+		| "project"
+		| "education"
+		| "certification"
+		| "skill";
 	label: string;
 	value: string;
 	/** Exact source line when it can be found in the extracted text. Never invented. */
@@ -196,6 +204,24 @@ export function flattenProposal(
 		});
 	});
 
+	proposal.projects.forEach((item, index) => {
+		items.push(
+			withSource(
+				{
+					id: `project:${index}`,
+					section: "projects",
+					kind: "project",
+					label: "Project",
+					value: item.description
+						? `${item.name} — ${item.description}`
+						: item.name,
+				},
+				sourceText,
+				item.name,
+			),
+		);
+	});
+
 	proposal.education.forEach((item, index) => {
 		const value = [item.degree, item.field, item.institution]
 			.filter(Boolean)
@@ -292,6 +318,7 @@ export type PlannedImport = {
 		}>;
 	}>;
 	education: ImportProposal["education"];
+	projects: ImportProposal["projects"];
 	certifications: ImportProposal["certifications"];
 	skills: string[];
 };
@@ -337,6 +364,9 @@ export function planImportApply(
 	const education = proposal.education.filter(
 		(_, index) => actionOf(decisions, `education:${index}`) !== "discard",
 	);
+	const projects = proposal.projects.filter(
+		(_, index) => actionOf(decisions, `project:${index}`) !== "discard",
+	);
 	const certifications = proposal.certifications.filter(
 		(_, index) => actionOf(decisions, `cert:${index}`) !== "discard",
 	);
@@ -350,6 +380,7 @@ export function planImportApply(
 		contact: hasContact ? contact : null,
 		roles,
 		education,
+		projects,
 		certifications,
 		skills,
 	};
@@ -365,6 +396,7 @@ export function extractorLabel(extractor: string) {
 export function sectionTitle(section: ImportSection) {
 	if (section === "contact") return "Contact";
 	if (section === "experience") return "Experience";
+	if (section === "projects") return "Projects";
 	if (section === "education") return "Education";
 	if (section === "certifications") return "Certifications";
 	return "Skills";

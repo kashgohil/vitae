@@ -155,6 +155,17 @@ export function CommandPalette() {
 						}),
 				},
 				{
+					id: "goto-projects",
+					label: "Go to projects",
+					group: "Go to",
+					haystack: "go to projects",
+					run: () =>
+						void navigate({
+							to: "/profile",
+							search: { section: "projects" },
+						}),
+				},
+				{
 					id: "goto-education",
 					label: "Go to education",
 					group: "Go to",

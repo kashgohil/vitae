@@ -6,6 +6,7 @@ import { ExperienceSection } from "#/components/profile/experience-section";
 import {
 	CertificationsSection,
 	EducationSection,
+	ProjectsSection,
 	SkillsSection,
 } from "#/components/profile/extras-sections";
 import {
@@ -77,6 +78,8 @@ function ProfilePage() {
 						<ReviewSection bank={bank} />
 					) : section === "experience" ? (
 						<ExperienceSection bank={bank} />
+					) : section === "projects" ? (
+						<ProjectsSection bank={bank} />
 					) : section === "education" ? (
 						<EducationSection bank={bank} />
 					) : section === "certifications" ? (

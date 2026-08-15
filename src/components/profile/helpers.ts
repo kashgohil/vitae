@@ -6,6 +6,7 @@ import type { Bank } from "#/shared/compile";
 export const profileSections = [
 	"contact",
 	"experience",
+	"projects",
 	"education",
 	"certifications",
 	"skills",

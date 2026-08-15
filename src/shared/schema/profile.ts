@@ -50,6 +50,16 @@ export const certificationSchema = z.object({
 	url: z.string().url().optional(),
 });
 
+export const projectSchema = z.object({
+	id: z.string().min(1),
+	profileId: z.string().min(1),
+	name: z.string().min(1),
+	description: z.string().optional(),
+	url: z.string().url().optional(),
+	startDate: yearMonthSchema.optional(),
+	endDate: yearMonthSchema.optional(),
+});
+
 export const skillGroupSchema = z.enum([
 	"technical",
 	"tools",
@@ -75,6 +85,7 @@ export type Contact = z.infer<typeof contactSchema>;
 export type Role = z.infer<typeof roleSchema>;
 export type Education = z.infer<typeof educationSchema>;
 export type Certification = z.infer<typeof certificationSchema>;
+export type Project = z.infer<typeof projectSchema>;
 export type SkillGroup = z.infer<typeof skillGroupSchema>;
 export type ProfileSkill = z.infer<typeof profileSkillSchema>;
 export type Profile = z.infer<typeof profileSchema>;

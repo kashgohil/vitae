@@ -36,6 +36,12 @@ export function SectionRail({
 				meta={String(bank?.roles.length ?? 0)}
 			/>
 			<RailLink
+				section="projects"
+				active={!review && section === "projects"}
+				label="Projects"
+				meta={String(bank?.projects.length ?? 0)}
+			/>
+			<RailLink
 				section="education"
 				active={!review && section === "education"}
 				label="Education"

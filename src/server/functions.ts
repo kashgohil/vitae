@@ -18,17 +18,20 @@ import {
 	addCertification,
 	addEducation,
 	addEvidence,
+	addProject,
 	addRole,
 	addSkill,
 	deleteCertification,
 	deleteEducation,
 	deleteEvidence,
+	deleteProject,
 	deleteRole,
 	deleteSkill,
 	loadBank,
 	restoreCertification,
 	restoreEducation,
 	restoreEvidence,
+	restoreProject,
 	restoreRole,
 	restoreSkill,
 	saveContact,
@@ -36,6 +39,7 @@ import {
 	updateCertification,
 	updateEducation,
 	updateEvidence,
+	updateProject,
 	updateRole,
 } from "./bank";
 import { renderDocx } from "./export/docx";
@@ -288,6 +292,44 @@ export const restoreEducationFn = createServerFn({ method: "POST" })
 	.validator(z.object({ id: z.string().min(1) }))
 	.handler(async ({ data }) => {
 		await restoreEducation(data.id);
+		return { ok: true as const };
+	});
+
+const projectInput = z.object({
+	name: draftText,
+	description: optionalText,
+	url: z.union([z.string().url(), z.literal("")]).transform((value) => {
+		return value === "" ? undefined : value;
+	}),
+	startDate: optionalYearMonth,
+	endDate: optionalYearMonth,
+});
+
+export const addProjectFn = createServerFn({ method: "POST" })
+	.validator(projectInput)
+	.handler(async ({ data }) => {
+		const id = await addProject(data);
+		return { id };
+	});
+
+export const updateProjectFn = createServerFn({ method: "POST" })
+	.validator(projectInput.extend({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await updateProject(data);
+		return { ok: true as const };
+	});
+
+export const deleteProjectFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await deleteProject(data.id);
+		return { ok: true as const };
+	});
+
+export const restoreProjectFn = createServerFn({ method: "POST" })
+	.validator(z.object({ id: z.string().min(1) }))
+	.handler(async ({ data }) => {
+		await restoreProject(data.id);
 		return { ok: true as const };
 	});
 

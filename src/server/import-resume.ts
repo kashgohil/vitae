@@ -16,6 +16,7 @@ import {
 	addCertification,
 	addEducation,
 	addEvidence,
+	addProject,
 	addRole,
 	addSkill,
 	loadBank,
@@ -65,7 +66,7 @@ function section(text: string, heading: string) {
 	if (start < 0) return "";
 	const rest = text.slice(start + heading.length);
 	const next = rest.search(
-		/^(Experience|Work Experience|Education|Certifications|Licenses & certifications|Skills|Summary)\s*$/im,
+		/^(Experience|Work Experience|Education|Projects|Certifications|Licenses & certifications|Skills|Summary)\s*$/im,
 	);
 	return (next >= 0 ? rest.slice(0, next) : rest).trim();
 }
@@ -128,6 +129,7 @@ export function proposeFromText(text: string): ImportProposal {
 		},
 		roles,
 		education: [],
+		projects: [],
 		certifications: [],
 		skills,
 	});
@@ -136,7 +138,14 @@ export function proposeFromText(text: string): ImportProposal {
 const proposalJsonSchema = {
 	type: "object",
 	additionalProperties: false,
-	required: ["contact", "roles", "education", "certifications", "skills"],
+	required: [
+		"contact",
+		"roles",
+		"education",
+		"projects",
+		"certifications",
+		"skills",
+	],
 	properties: {
 		contact: {
 			type: "object",
@@ -189,6 +198,21 @@ const proposalJsonSchema = {
 				},
 			},
 		},
+		projects: {
+			type: "array",
+			items: {
+				type: "object",
+				additionalProperties: false,
+				required: ["name", "description", "url", "startDate", "endDate"],
+				properties: {
+					name: { type: "string" },
+					description: { type: "string" },
+					url: { type: "string" },
+					startDate: { type: "string" },
+					endDate: { type: "string" },
+				},
+			},
+		},
 		certifications: {
 			type: "array",
 			items: {
@@ -231,6 +255,13 @@ function coerceProposal(value: unknown): ImportProposal {
 				endDate: toYearMonth(item.endDate),
 			}))
 			.filter((item) => item.institution),
+		projects: (raw.projects ?? [])
+			.map((item) => ({
+				...item,
+				startDate: toYearMonth(item.startDate),
+				endDate: toYearMonth(item.endDate),
+			}))
+			.filter((item) => item.name),
 		certifications: (raw.certifications ?? [])
 			.map((item) => ({ ...item, date: toYearMonth(item.date) }))
 			.filter((item) => item.name),
@@ -309,6 +340,13 @@ export function parseJsonResume(raw: unknown): ImportProposal {
 			issuer?: string;
 			date?: string;
 		}>;
+		projects?: Array<{
+			name?: string;
+			description?: string;
+			url?: string;
+			startDate?: string;
+			endDate?: string;
+		}>;
 		skills?: Array<{ name?: string; keywords?: string[] }>;
 	};
 	const basics = data.basics ?? {};
@@ -341,6 +379,13 @@ export function parseJsonResume(raw: unknown): ImportProposal {
 			institution: item.institution ?? "",
 			degree: item.studyType,
 			field: item.area,
+			startDate: toYearMonth(item.startDate?.slice(0, 7)),
+			endDate: toYearMonth(item.endDate?.slice(0, 7)),
+		})),
+		projects: (data.projects ?? []).map((item) => ({
+			name: item.name ?? "",
+			description: item.description,
+			url: item.url,
 			startDate: toYearMonth(item.startDate?.slice(0, 7)),
 			endDate: toYearMonth(item.endDate?.slice(0, 7)),
 		})),
@@ -475,6 +520,9 @@ export async function applyImport(
 	}
 	for (const item of plan.education) {
 		await addEducation(item);
+	}
+	for (const item of plan.projects) {
+		await addProject(item);
 	}
 	for (const item of plan.certifications) {
 		await addCertification(item);

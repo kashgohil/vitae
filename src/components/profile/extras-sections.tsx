@@ -20,25 +20,31 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "#/components/ui/select";
+import { Textarea } from "#/components/ui/textarea";
 import { useAutosave } from "#/hooks/use-autosave";
 import { useUndoableDelete } from "#/hooks/use-undoable-delete";
 import {
 	addCertificationFn,
 	addEducationFn,
+	addProjectFn,
 	addSkillFn,
 	deleteCertificationFn,
 	deleteEducationFn,
+	deleteProjectFn,
 	deleteSkillFn,
 	restoreCertificationFn,
 	restoreEducationFn,
+	restoreProjectFn,
 	restoreSkillFn,
 	updateCertificationFn,
 	updateEducationFn,
+	updateProjectFn,
 } from "#/server/functions";
 import type {
 	Certification,
 	Education,
 	ProfileSkill,
+	Project,
 	SkillGroup,
 } from "#/shared";
 import type { Bank } from "#/shared/compile";
@@ -238,6 +244,181 @@ export function EducationSection({ bank }: { bank: Bank | null }) {
 						onClick={() => void create()}
 					>
 						Add education
+					</Button>
+				</div>
+			)}
+		</section>
+	);
+}
+
+type ProjectDraft = {
+	name: string;
+	description: string;
+	url: string;
+	startDate: string | undefined;
+	endDate: string | undefined;
+};
+
+function ProjectCard({ item }: { item: Project }) {
+	const update = useServerFn(updateProjectFn);
+	const remove = useServerFn(deleteProjectFn);
+	const restore = useServerFn(restoreProjectFn);
+	const undoableDelete = useUndoableDelete();
+	const refresh = useRefresh();
+	const [draft, setDraft] = useState<ProjectDraft>({
+		name: item.name,
+		description: item.description ?? "",
+		url: item.url ?? "",
+		startDate: item.startDate,
+		endDate: item.endDate,
+	});
+
+	const { flush } = useAutosave({
+		value: draft,
+		ready: (next) => !next.url.trim() || isValidUrl(next.url.trim()),
+		commit: async (next) => {
+			await update({
+				data: {
+					id: item.id,
+					name: next.name,
+					description: next.description,
+					url: next.url,
+					startDate: next.startDate,
+					endDate: next.endDate,
+				},
+			});
+			await refresh();
+		},
+	});
+
+	function patch(partial: Partial<ProjectDraft>) {
+		setDraft((current) => ({ ...current, ...partial }));
+	}
+
+	return (
+		<article
+			id={`project-${item.id}`}
+			className="field-grid border border-[var(--hairline)] p-4"
+		>
+			<Field label="Name">
+				<Input
+					value={draft.name}
+					onChange={(event) => patch({ name: event.target.value })}
+					onBlur={() => void flush()}
+				/>
+			</Field>
+			<Field label="Description">
+				<Textarea
+					value={draft.description}
+					onChange={(event) => patch({ description: event.target.value })}
+					onBlur={() => void flush()}
+				/>
+			</Field>
+			<Field label="URL">
+				<Input
+					type="url"
+					value={draft.url}
+					onChange={(event) => patch({ url: event.target.value })}
+					onBlur={() => void flush()}
+				/>
+			</Field>
+			<div className="grid gap-3 sm:grid-cols-2">
+				<MonthField
+					label="Start"
+					value={draft.startDate}
+					optional
+					onChange={(value) =>
+						patch({ startDate: typeof value === "string" ? value : undefined })
+					}
+					onBlur={() => void flush()}
+				/>
+				<MonthField
+					label="End"
+					value={draft.endDate}
+					optional
+					onChange={(value) =>
+						patch({ endDate: typeof value === "string" ? value : undefined })
+					}
+					onBlur={() => void flush()}
+				/>
+			</div>
+			<div className="flex justify-end">
+				<Button
+					type="button"
+					size="sm"
+					variant="ghost"
+					onClick={() => {
+						void undoableDelete({
+							title: "Project deleted",
+							onDelete: async () => {
+								await remove({ data: { id: item.id } });
+								await refresh();
+							},
+							restore: async () => {
+								await restore({ data: { id: item.id } });
+								await refresh();
+							},
+						});
+					}}
+				>
+					Delete
+				</Button>
+			</div>
+		</article>
+	);
+}
+
+export function ProjectsSection({ bank }: { bank: Bank | null }) {
+	const addProject = useServerFn(addProjectFn);
+	const refresh = useRefresh();
+	const items = bank?.projects ?? [];
+
+	if (!bank) return <NeedsProfile title="Projects" />;
+
+	async function create() {
+		const created = await addProject({
+			data: { name: "", url: "" },
+		});
+		await refresh();
+		focusFirstField(`project-${created.id}`);
+	}
+
+	return (
+		<section className="editor-sheet">
+			<div className="editor-head">
+				<div>
+					<h1>Projects</h1>
+					<p>
+						{items.length} {items.length === 1 ? "entry" : "entries"}
+					</p>
+				</div>
+			</div>
+			{items.length === 0 ? (
+				<Empty className="border border-dashed border-[var(--hairline-strong)]">
+					<EmptyHeader>
+						<EmptyTitle>No projects yet</EmptyTitle>
+						<EmptyDescription>
+							Add a project when you want it on the page.
+						</EmptyDescription>
+					</EmptyHeader>
+					<EmptyContent>
+						<Button type="button" onClick={() => void create()}>
+							Add project
+						</Button>
+					</EmptyContent>
+				</Empty>
+			) : (
+				<div className="grid gap-3">
+					{items.map((item) => (
+						<ProjectCard key={item.id} item={item} />
+					))}
+					<Button
+						type="button"
+						variant="secondary"
+						className="w-fit"
+						onClick={() => void create()}
+					>
+						Add project
 					</Button>
 				</div>
 			)}
@@ -487,45 +668,39 @@ export function SkillsSection({ bank }: { bank: Bank | null }) {
 					))}
 				</ul>
 			)}
-			<div className="grid gap-3 sm:grid-cols-[1fr_10rem_auto]">
-				<Field label="Skill">
-					<Input
-						value={name}
-						onChange={(event) => setName(event.target.value)}
-						onKeyDown={(event) => {
-							if (event.key === "Enter") {
-								event.preventDefault();
-								void create();
-							}
-						}}
-					/>
-				</Field>
-				<Field label="Group">
-					<Select
-						value={group}
-						onValueChange={(value) => setGroup(value as SkillGroup)}
-					>
-						<SelectTrigger className="w-full">
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value="technical">Technical</SelectItem>
-							<SelectItem value="tools">Tools</SelectItem>
-							<SelectItem value="methodologies">Methods</SelectItem>
-							<SelectItem value="languages">Languages</SelectItem>
-						</SelectContent>
-					</Select>
-				</Field>
-				<div className="flex items-end">
-					<Button
-						type="button"
-						size="sm"
-						onClick={() => void create()}
-						disabled={!name.trim()}
-					>
-						Add skill
-					</Button>
-				</div>
+			<div className="mt-5 grid grid-cols-[minmax(0,1fr)_10rem_auto] items-center gap-3">
+				<Input
+					value={name}
+					aria-label="Skill"
+					onChange={(event) => setName(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") {
+							event.preventDefault();
+							void create();
+						}
+					}}
+				/>
+				<Select
+					value={group}
+					onValueChange={(value) => setGroup(value as SkillGroup)}
+				>
+					<SelectTrigger className="w-full" aria-label="Group">
+						<SelectValue />
+					</SelectTrigger>
+					<SelectContent>
+						<SelectItem value="technical">Technical</SelectItem>
+						<SelectItem value="tools">Tools</SelectItem>
+						<SelectItem value="methodologies">Methods</SelectItem>
+						<SelectItem value="languages">Languages</SelectItem>
+					</SelectContent>
+				</Select>
+				<Button
+					type="button"
+					onClick={() => void create()}
+					disabled={!name.trim()}
+				>
+					Add skill
+				</Button>
 			</div>
 		</section>
 	);

@@ -6,6 +6,7 @@ import { type ResumeFace, resumeTypographySchema } from "./typography";
 export const DEFAULT_SECTIONS = [
 	"summary",
 	"experience",
+	"projects",
 	"education",
 	"certifications",
 	"skills",
