@@ -5,6 +5,7 @@ import {
 	columnGeometry,
 	isLayoutChrome,
 	paginate,
+	SMALL_CAPS,
 	toWinAnsi,
 	widthOfText,
 	wrapText,
@@ -422,6 +423,39 @@ describe("templates", () => {
 			for (const id of wanted) {
 				expect([template, id, drawn.has(id)]).toEqual([template, id, true]);
 			}
+		}
+	});
+
+	/*
+	 * A section label opens the entries under it, so it has to read louder than
+	 * they do. The plain label was pinned at 10pt while a joined entry title was
+	 * set at 11, which put "EXPERIENCE" below the job titles it introduced.
+	 */
+	test("a section label is set above the entry titles under it", () => {
+		const doc = fixtureDocument({ roles: 2, bullets: 2, bulletWords: 18 });
+		for (const template of TEMPLATE_ORDER) {
+			const design = applyTemplate(doc.design, template);
+			const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+			const bold = result.pages
+				.flatMap((page) => page.blocks)
+				.filter((block) => block.kind === "text" && block.weight === 600);
+			// A label carries no source: it is the page speaking, not the writer.
+			const labels = bold.filter((block) => !block.sourceId);
+			// The name is set as a masthead, and a skills group's label runs inline.
+			const titles = bold.filter(
+				(block) =>
+					block.sourceId &&
+					block.sourceId !== "contact" &&
+					block.sourceId !== "skills",
+			);
+			if (labels.length === 0 || titles.length === 0) continue;
+			// Small capitals are drawn at a share of their own size, and that is
+			// the size a reader compares against.
+			const drawn = (block: (typeof bold)[number]) =>
+				block.smallCaps ? block.sizePt * SMALL_CAPS : block.sizePt;
+			const quietestLabel = Math.min(...labels.map(drawn));
+			const loudestTitle = Math.max(...titles.map(drawn));
+			expect([template, quietestLabel > loudestTitle]).toEqual([template, true]);
 		}
 	});
 

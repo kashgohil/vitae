@@ -463,7 +463,16 @@ const SIZE = {
 	headline: 10,
 	contact: 9,
 	heading: 14.4,
+	/**
+	 * A plain section label, for the templates that do not set one in small
+	 * capitals. It has to stand above the entry titles it introduces: a label
+	 * set smaller than its own entries reads as belonging to them.
+	 */
+	headingPlain: 12,
+	/** An entry's title where a date shares the row and holds the other end. */
 	entryTitle: 10,
+	/** An entry's title where the title carries the row alone. */
+	entryTitleWide: 11,
 } as const;
 
 /**
@@ -567,7 +576,7 @@ function headingRuns(engine: Engine, label: string): Run[] {
 	const smallCaps =
 		engine.spec.heading === "small-caps" && engine.headingCase === "caps";
 	const title = smallCaps ? label : headingLabel(engine, label);
-	const size = (smallCaps ? SIZE.heading : 10) * engine.k;
+	const size = (smallCaps ? SIZE.heading : SIZE.headingPlain) * engine.k;
 	const width = smallCaps
 		? smallCapsWidth(engine, title, size)
 		: widthOfText(title, metricsFor(engine, 600), size);
@@ -956,7 +965,7 @@ function roleTail(
 }
 
 function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
-	const titleSize = (engine.splitEntries ? SIZE.entryTitle : 11) * engine.k;
+	const titleSize = (engine.splitEntries ? SIZE.entryTitle : SIZE.entryTitleWide) * engine.k;
 	const metaSize = 9 * engine.k;
 	const bodyGap = engine.size * engine.leading;
 	const date = [
@@ -1515,7 +1524,7 @@ function sectionClusters(
 					engine.spec.dates === "right"
 						? pairTitleAndDate(entryEngine, item.name, trailing, {
 								titleSize:
-									(engine.splitEntries ? SIZE.entryTitle : 11) * engine.k,
+									(engine.splitEntries ? SIZE.entryTitle : SIZE.entryTitleWide) * engine.k,
 								metaSize: engine.splitEntries ? engine.size : 9 * engine.k,
 								// The address is a link, and the reference sets links blue.
 								metaColor: engine.splitEntries ? "link" : "mute",
@@ -1526,7 +1535,7 @@ function sectionClusters(
 							})
 						: [
 								...makeRun(entryEngine, item.name, {
-									size: 11 * engine.k,
+									size: SIZE.entryTitleWide * engine.k,
 									weight: 600,
 									gap: space(engine, GAP.title * engine.k),
 									sourceId: item.id,
@@ -1645,7 +1654,7 @@ function sectionClusters(
 								title,
 								split ? item.institution : date,
 								{
-									titleSize: (split ? SIZE.entryTitle : 11) * engine.k,
+									titleSize: (split ? SIZE.entryTitle : SIZE.entryTitleWide) * engine.k,
 									metaSize: split ? engine.size : 9 * engine.k,
 									metaColor: split ? "ink" : "mute",
 									metaItalic: split || undefined,
@@ -1657,7 +1666,7 @@ function sectionClusters(
 							)
 						: [
 								...makeRun(engine, title, {
-									size: 11 * engine.k,
+									size: SIZE.entryTitleWide * engine.k,
 									weight: 600,
 									gap: space(engine, GAP.title * engine.k),
 									sourceId: item.id,
@@ -1689,7 +1698,7 @@ function sectionClusters(
 						engine,
 						[item.name, item.issuer, item.date].filter(Boolean).join(", "),
 						{
-							size: 11 * engine.k,
+							size: SIZE.entryTitleWide * engine.k,
 							gap: space(engine, GAP.entry * engine.k),
 							sourceId: item.id,
 						},
@@ -1974,7 +1983,7 @@ export function paginate(
 		sourceId: string,
 	): Run[] =>
 		makeRun(engine, `${employer} (continued)`, {
-			size: 11 * engine.k,
+			size: SIZE.entryTitleWide * engine.k,
 			weight: 600,
 			gap: space(engine, GAP.title * engine.k),
 			sourceId,
