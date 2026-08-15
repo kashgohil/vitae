@@ -183,12 +183,7 @@ export function PreviewPane({
 						document={paged}
 						design={design}
 						result={result}
-						onTighten={(leading) =>
-							void commit({
-								...design,
-								typography: { ...design.typography, leading },
-							})
-						}
+						onApplyFit={(next) => void commit(next)}
 						onJump={jump}
 					/>
 				) : null}

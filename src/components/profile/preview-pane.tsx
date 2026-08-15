@@ -154,12 +154,7 @@ export function PreviewPane({ bank }: { bank: Bank | null }) {
 						document={compiled}
 						design={design}
 						result={result}
-						onTighten={(leading) =>
-							void commit({
-								...design,
-								typography: { ...design.typography, leading },
-							})
-						}
+						onApplyFit={(next) => void commit(next)}
 						onJump={jump}
 					/>
 				) : null}

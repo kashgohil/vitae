@@ -19,6 +19,7 @@ import {
 	clampTypographySize,
 	DENSITY_SCALE,
 	TEMPLATE_REGISTRY,
+	typographySizeRange,
 } from "./templates";
 
 export const PAGE_GEOMETRY = {
@@ -91,6 +92,13 @@ export type Block = BlockStyle & {
 export type Page = { index: number; blocks: Block[] };
 
 export type FitStatus = "fits" | "tight" | "spills" | "stranded";
+
+/**
+ * How much of the column a last page has to fill to count as a page rather
+ * than an orphan. Under a third of it and the sheet a reader turns to is
+ * mostly margin, whether the sliver on it runs to four lines or to nine.
+ */
+export const STRANDED_SHARE = 1 / 3;
 
 export type PaginateResult = {
 	pages: Page[];
@@ -320,11 +328,90 @@ function lineCount(blocks: Block[]): number {
 	return blocks.filter((block) => block.kind === "text").length;
 }
 
-export function nextTighterLeading(
-	leading: ResumeDesign["typography"]["leading"],
-): ResumeDesign["typography"]["leading"] | null {
-	if (leading === "open") return "normal";
-	if (leading === "normal") return "tight";
+/** A change to the design that would settle the page, and how to name it. */
+export type FitRemedy = { design: ResumeDesign; label: string };
+
+/** The leadings, loosest first, so a step along this is a step tighter. */
+const LEADING_ORDER = ["open", "normal", "tight"] as const;
+
+/** Every size the template and the face allow, from the current one down. */
+function sizeSteps(design: ResumeDesign): number[] {
+	const [smallest] = typographySizeRange(
+		design.template,
+		design.typography.face,
+	);
+	const steps: number[] = [];
+	for (
+		let size = design.typography.sizePt;
+		size >= smallest - 0.001;
+		size -= 0.5
+	) {
+		steps.push(round(size));
+	}
+	return steps;
+}
+
+function fitLabel(
+	leading: ResumeDesign["typography"]["leading"] | null,
+	sizePt: number | null,
+): string {
+	const parts: string[] = [];
+	if (leading) parts.push(`${leading === "tight" ? "Tighten" : "Close"} leading`);
+	if (sizePt) parts.push(`set ${sizePt}pt`);
+	return parts.join(", ") || "Keep the setting";
+}
+
+type Candidate = FitRemedy & { cost: number };
+
+/**
+ * Every setting tighter than the one the writer chose, ordered by how much of
+ * their choice it disturbs. Leading moves before size, because lines standing
+ * closer together costs a reader less than smaller letters do.
+ */
+function fitCandidates(design: ResumeDesign): Candidate[] {
+	const from = LEADING_ORDER.indexOf(
+		design.typography.leading as (typeof LEADING_ORDER)[number],
+	);
+	const leadings = from < 0 ? [design.typography.leading] : LEADING_ORDER.slice(from);
+	const sizes = sizeSteps(design);
+	const out: Candidate[] = [];
+	leadings.forEach((leading, step) => {
+		sizes.forEach((sizePt, drop) => {
+			if (step === 0 && drop === 0) return;
+			out.push({
+				design: {
+					...design,
+					typography: { ...design.typography, leading, sizePt },
+				},
+				label: fitLabel(step > 0 ? leading : null, drop > 0 ? sizePt : null),
+				cost: step + drop,
+			});
+		});
+	});
+	return out.sort((left, right) => left.cost - right.cost);
+}
+
+/** A page that holds the document without orphaning a sheet of it. */
+function settled(status: FitStatus): boolean {
+	return status === "fits" || status === "tight";
+}
+
+/**
+ * The smallest change to the design that would settle the page, or null if the
+ * page is already settled -- or if nothing the design can reach would settle
+ * it, which is the document's answer to give, not the engine's.
+ */
+export function suggestFit(
+	doc: ResumeDocument,
+	design: ResumeDesign,
+	metrics: MetricsTable,
+): FitRemedy | null {
+	if (settled(paginate(doc, design, metrics).fit.status)) return null;
+	for (const candidate of fitCandidates(design)) {
+		if (settled(paginate(doc, candidate.design, metrics).fit.status)) {
+			return { design: candidate.design, label: candidate.label };
+		}
+	}
 	return null;
 }
 
@@ -2346,9 +2433,13 @@ export function paginate(
 	const slackPt = Math.max(0, bottom - lastBottom);
 	const slackMm = ptToMm(slackPt);
 	const maxPages = spec.maxPages;
-	const lastLines = lineCount(
-		lastPage.blocks.filter((block) => block.y < bottom),
-	);
+	/*
+	 * A last page carrying a sliver of the document is an orphan however many
+	 * lines that sliver runs to -- what a reader turns to is a page of margin.
+	 * So measure the share of the column it fills, not the lines standing in it.
+	 */
+	const lastFill = Math.max(0, lastBottom - PAGE_MARGIN_Y);
+	const usable = geom.height - PAGE_MARGIN_Y * 2;
 
 	let overflowLines = 0;
 	const culprits: string[] = [];
@@ -2364,7 +2455,7 @@ export function paginate(
 	}
 
 	let status: FitStatus = "fits";
-	if (lastLines > 0 && lastLines < 5 && pages.length > 1) {
+	if (pages.length > 1 && lastFill > 0 && lastFill < usable * STRANDED_SHARE) {
 		status = "stranded";
 	} else if (maxPages !== null && pages.length > maxPages) {
 		status = "spills";

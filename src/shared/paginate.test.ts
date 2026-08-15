@@ -5,8 +5,12 @@ import {
 	columnGeometry,
 	isLayoutChrome,
 	MAX_JUSTIFY_STRETCH,
+	PAGE_GEOMETRY,
+	PAGE_MARGIN_Y,
 	paginate,
 	SMALL_CAPS,
+	STRANDED_SHARE,
+	suggestFit,
 	toWinAnsi,
 	widthOfText,
 	wrapText,
@@ -527,6 +531,51 @@ describe("templates", () => {
 				);
 			}
 		}
+	});
+
+	/*
+	 * A last page holding a sliver of the document is an orphan whether the
+	 * sliver runs to four lines or to nine, and the old count under five called
+	 * a seven-line trailing page a healthy fit.
+	 */
+	test("a barely-filled last page reads as stranded, not as a fit", () => {
+		const doc = fixtureDocument({ roles: 4, bullets: 2, bulletWords: 26 });
+		const result = paginate(doc, doc.design, BUNDLED_METRICS);
+		expect(result.pages.length).toBeGreaterThan(1);
+		expect(result.fit.status).toBe("stranded");
+
+		const usable = PAGE_GEOMETRY[doc.design.paperSize].height - PAGE_MARGIN_Y * 2;
+		const last = result.pages.at(-1)?.blocks ?? [];
+		const fill =
+			Math.max(
+				PAGE_MARGIN_Y,
+				...last
+					.filter((block) => block.kind === "text")
+					.map((block) => block.y + block.height),
+			) - PAGE_MARGIN_Y;
+		expect(fill).toBeLessThan(usable * STRANDED_SHARE);
+	});
+
+	test("a stranded page is offered a setting that settles it", () => {
+		const doc = fixtureDocument({ roles: 4, bullets: 2, bulletWords: 26 });
+		expect(paginate(doc, doc.design, BUNDLED_METRICS).fit.status).toBe(
+			"stranded",
+		);
+
+		const remedy = suggestFit(doc, doc.design, BUNDLED_METRICS);
+		if (!remedy) throw new Error("no remedy offered for a stranded page");
+		const settled = paginate(doc, remedy.design, BUNDLED_METRICS);
+		expect(settled.fit.status === "fits" || settled.fit.status === "tight").toBe(
+			true,
+		);
+		// It offers a setting, not a rewrite: the words on the page are the same.
+		expect(remedy.design.template).toBe(doc.design.template);
+		expect(remedy.design.sections).toEqual(doc.design.sections);
+		expect(remedy.label.length).toBeGreaterThan(0);
+
+		// A page that already sits is left alone.
+		const easy = fixtureDocument({ roles: 1, bullets: 2, bulletWords: 20 });
+		expect(suggestFit(easy, easy.design, BUNDLED_METRICS)).toBeNull();
 	});
 
 	test("no template stacks a line on top of the one above it", () => {

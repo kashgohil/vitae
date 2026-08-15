@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { StatusChip } from "#/components/application/status-chip";
 import { Button } from "#/components/ui/button";
 import type { ResumeDesign, ResumeDocument } from "#/shared";
+import { BUNDLED_METRICS } from "#/shared/metrics";
 import {
 	culpritLabel,
 	formatFitMessage,
-	nextTighterLeading,
 	type PaginateResult,
+	suggestFit,
 } from "#/shared/paginate";
 import { type PaperSize, paperSizeLabel } from "#/shared/paper-size";
 import { TEMPLATE_REGISTRY } from "#/shared/templates";
@@ -66,13 +67,13 @@ export function FitReport({
 	document,
 	design,
 	result,
-	onTighten,
+	onApplyFit,
 	onJump,
 }: {
 	document: ResumeDocument;
 	design: ResumeDesign;
 	result: PaginateResult;
-	onTighten?: (leading: ResumeDesign["typography"]["leading"]) => void;
+	onApplyFit?: (design: ResumeDesign) => void;
 	onJump?: (sourceId: string) => void;
 }) {
 	const maxPages = TEMPLATE_REGISTRY[design.template].maxPages;
@@ -84,9 +85,14 @@ export function FitReport({
 			: result.fit.status === "tight"
 				? "warn"
 				: "bad";
-	const tighter = nextTighterLeading(design.typography.leading);
 	const showFixes =
 		result.fit.status === "spills" || result.fit.status === "stranded";
+	/* Searched only when the page is unsettled, and only once per setting: it
+	   lays the document out again for each candidate it tries. */
+	const remedy = useMemo(
+		() => (showFixes ? suggestFit(document, design, BUNDLED_METRICS) : null),
+		[showFixes, document, design],
+	);
 
 	return (
 		<div className="grid gap-2">
@@ -109,14 +115,14 @@ export function FitReport({
 							))}
 						</ul>
 					) : null}
-					{tighter && onTighten ? (
+					{remedy && onApplyFit ? (
 						<Button
 							type="button"
 							size="sm"
 							variant="secondary"
-							onClick={() => onTighten(tighter)}
+							onClick={() => onApplyFit(remedy.design)}
 						>
-							Tighten leading
+							{remedy.label}
 						</Button>
 					) : null}
 				</div>
