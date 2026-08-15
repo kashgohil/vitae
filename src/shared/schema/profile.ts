@@ -74,12 +74,20 @@ export const publicationSchema = z.object({
 	date: yearMonthSchema.optional(),
 });
 
-export const skillGroupSchema = z.enum([
-	"technical",
-	"tools",
-	"methodologies",
-	"languages",
-]);
+/**
+ * What a writer calls a group of skills. The four the app started with are
+ * still the suggestions, but a resume that wants "Build & Performance" should
+ * be able to say so.
+ */
+export const skillGroupSchema = z.string().min(1);
+
+export const SUGGESTED_SKILL_GROUPS = [
+	"Languages",
+	"Frontend",
+	"Backend",
+	"Build & Performance",
+	"Testing & DevOps",
+] as const;
 
 export const profileSkillSchema = z.object({
 	id: z.string().min(1),

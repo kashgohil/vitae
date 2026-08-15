@@ -1380,12 +1380,14 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 	return [{ kind: "atomic", runs: closeHeader(engine, header) }];
 }
 
+/**
+ * A group is set as the writer typed it. The four the app started with were
+ * stored as identifiers, so those still get their capital.
+ */
 function skillGroupLabel(group: string): string {
-	if (group === "technical") return "Technical";
-	if (group === "tools") return "Tools";
-	if (group === "methodologies") return "Methodologies";
-	if (group === "languages") return "Languages";
-	return group;
+	const legacy = ["technical", "tools", "methodologies", "languages"];
+	if (!legacy.includes(group)) return group;
+	return `${group[0]?.toUpperCase() ?? ""}${group.slice(1)}`;
 }
 
 function sectionClusters(

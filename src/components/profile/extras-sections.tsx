@@ -13,13 +13,6 @@ import {
 } from "#/components/ui/empty";
 import { Input } from "#/components/ui/input";
 import { MonthField } from "#/components/ui/month-field";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "#/components/ui/select";
 import { Textarea } from "#/components/ui/textarea";
 import { useAutosave } from "#/hooks/use-autosave";
 import { useUndoableDelete } from "#/hooks/use-undoable-delete";
@@ -53,6 +46,7 @@ import type {
 	SkillGroup,
 } from "#/shared";
 import type { Bank } from "#/shared/compile";
+import { SUGGESTED_SKILL_GROUPS } from "#/shared/schema/profile";
 
 import { focusFirstField, isValidUrl, useRefresh } from "./helpers";
 
@@ -809,15 +803,22 @@ export function SkillsSection({ bank }: { bank: Bank | null }) {
 	const addSkill = useServerFn(addSkillFn);
 	const refresh = useRefresh();
 	const [name, setName] = useState("");
-	const [group, setGroup] = useState<SkillGroup>("technical");
+	const [group, setGroup] = useState<SkillGroup>("Languages");
+	const known = [
+		...new Set([
+			...(bank?.skills ?? []).map((item) => item.group),
+			...SUGGESTED_SKILL_GROUPS,
+		]),
+	];
 	const items = bank?.skills ?? [];
 
 	if (!bank) return <NeedsProfile title="Skills" />;
 
 	async function create() {
 		const trimmed = name.trim();
-		if (!trimmed) return;
-		await addSkill({ data: { name: trimmed, group } });
+		const label = group.trim();
+		if (!trimmed || !label) return;
+		await addSkill({ data: { name: trimmed, group: label } });
 		setName("");
 		await refresh();
 	}
@@ -860,20 +861,23 @@ export function SkillsSection({ bank }: { bank: Bank | null }) {
 						}
 					}}
 				/>
-				<Select
+				<Input
 					value={group}
-					onValueChange={(value) => setGroup(value as SkillGroup)}
-				>
-					<SelectTrigger className="w-full" aria-label="Group">
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						<SelectItem value="technical">Technical</SelectItem>
-						<SelectItem value="tools">Tools</SelectItem>
-						<SelectItem value="methodologies">Methods</SelectItem>
-						<SelectItem value="languages">Languages</SelectItem>
-					</SelectContent>
-				</Select>
+					aria-label="Group"
+					list="skill-groups"
+					onChange={(event) => setGroup(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") {
+							event.preventDefault();
+							void create();
+						}
+					}}
+				/>
+				<datalist id="skill-groups">
+					{known.map((item) => (
+						<option key={item} value={item} />
+					))}
+				</datalist>
 				<Button
 					type="button"
 					onClick={() => void create()}

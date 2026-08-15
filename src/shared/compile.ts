@@ -120,13 +120,10 @@ function toRoleBlock(
 	};
 }
 
-const SKILL_GROUP_ORDER: SkillGroup[] = [
-	"technical",
-	"tools",
-	"methodologies",
-	"languages",
-];
-
+/**
+ * Groups come out in the order the bank first mentions them: the writer chose
+ * the labels, so they choose the order the page reads them in.
+ */
 function groupSkills(
 	bankSkills: ProfileSkill[],
 	names: string[],
@@ -134,21 +131,19 @@ function groupSkills(
 	const byName = new Map(
 		bankSkills.map((skill) => [skill.name.toLowerCase(), skill.group] as const),
 	);
-	const buckets: Record<SkillGroup, string[]> = {
-		technical: [],
-		tools: [],
-		methodologies: [],
-		languages: [],
-	};
+	const buckets = new Map<SkillGroup, string[]>();
+	for (const skill of bankSkills) {
+		if (!buckets.has(skill.group)) buckets.set(skill.group, []);
+	}
 	const leftover: string[] = [];
 	for (const name of names) {
 		const group = byName.get(name.toLowerCase());
-		if (group) buckets[group].push(name);
+		const bucket = group ? buckets.get(group) : undefined;
+		if (bucket) bucket.push(name);
 		else leftover.push(name);
 	}
 	const groups: NonNullable<ResumeDocument["skillGroups"]> = [];
-	for (const group of SKILL_GROUP_ORDER) {
-		const items = buckets[group];
+	for (const [group, items] of buckets) {
 		if (items.length > 0) groups.push({ group, items });
 	}
 	if (leftover.length > 0) groups.push({ items: leftover });

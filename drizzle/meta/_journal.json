@@ -50,6 +50,13 @@
       "when": 1786801894424,
       "tag": "0006_daffy_thaddeus_ross",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1786802140421,
+      "tag": "0007_loving_red_wolf",
+      "breakpoints": true
     }
   ]
 }

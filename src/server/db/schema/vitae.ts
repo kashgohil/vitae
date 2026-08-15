@@ -32,13 +32,6 @@ export const companyRegisterEnum = pgEnum("company_register", [
 	"enterprise",
 ]);
 
-export const skillGroupEnum = pgEnum("skill_group", [
-	"technical",
-	"tools",
-	"methodologies",
-	"languages",
-]);
-
 export const profiles = pgTable(
 	"profiles",
 	{
@@ -220,7 +213,7 @@ export const profileSkills = pgTable(
 			.notNull()
 			.references(() => profiles.id, { onDelete: "cascade" }),
 		name: text("name").notNull(),
-		group: skillGroupEnum("group").$type<SkillGroup>().notNull(),
+		group: text("group").$type<SkillGroup>().notNull(),
 		createdAt: timestamp("created_at").defaultNow().notNull(),
 		deletedAt: timestamp("deleted_at"),
 	},

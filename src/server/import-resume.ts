@@ -528,7 +528,8 @@ export async function applyImport(
 		await addCertification(item);
 	}
 	for (const name of plan.skills) {
-		await addSkill({ name, group: "technical" });
+		// An imported skill has no group of its own until a writer gives it one.
+		await addSkill({ name, group: "Skills" });
 	}
 	return { ok: true as const };
 }
