@@ -10,8 +10,11 @@ import { PAGE_GEOMETRY, paginate, SMALL_CAPS } from "#/shared/paginate";
 const INK = rgb(0.09, 0.14, 0.16);
 const MUTE = rgb(0.28, 0.34, 0.36);
 const BAND = rgb(0.913, 0.91, 0.897);
-/** The blue a printed resume has always used for an address you can follow. */
-const LINK = rgb(0, 0, 1);
+/**
+ * The blue a printed resume has always used for an address you can follow.
+ * Keep in step with --paper-link in src/styles.css and the docx writer.
+ */
+const LINK = rgb(0.043, 0.239, 0.569);
 
 /**
  * The upright, the bold, and -- where the face has one to embed -- the italic.

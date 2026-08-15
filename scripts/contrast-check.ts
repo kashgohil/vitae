@@ -12,6 +12,7 @@ const palette = {
 	"ink-4": "#9b9b9b",
 	danger: "#b3261e",
 	paper: "#ffffff",
+	"paper-link": "#0b3d91",
 };
 
 const surfaces = ["ground", "surface", "chrome", "chrome-2"] as const;
@@ -59,6 +60,11 @@ for (const ink of bodyInk) {
    action — so it has to clear AA as text on paper and as a fill under paper. */
 mustClear("danger", "paper");
 mustClear("paper", "danger");
+
+/* The one hue the page itself carries, on the one surface it is ever set on.
+   It is read as body text -- an email address, a link label -- so it clears AA
+   like body text does, and it is printed, so it stays deep rather than bright. */
+mustClear("paper-link", "paper");
 
 for (const surface of surfaces) {
 	const ratio = contrast(palette["ink-3"], palette[surface]);

@@ -1183,7 +1183,9 @@ function contactRuns(doc: ResumeDocument, engine: Engine): Run[] {
 	const parts: Array<{ text: string; color: BlockColor }> = [];
 	if (place) parts.push({ text: place, color: "ink" });
 	if (doc.contact.email) parts.push({ text: doc.contact.email, color: "link" });
-	if (doc.contact.phone) parts.push({ text: doc.contact.phone, color: "link" });
+	// A number is not an address: nothing opens when you follow it, so setting it
+	// in link blue only tells the reader something untrue about the page.
+	if (doc.contact.phone) parts.push({ text: doc.contact.phone, color: "ink" });
 	for (const link of doc.contact.links) {
 		const text = link.label.trim() || displayUrl(link.url);
 		if (text) parts.push({ text, color: "link" });

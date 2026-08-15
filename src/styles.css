@@ -155,6 +155,9 @@
   --paper-ink: #000000;
   --paper-ink-2: #444444;
   --paper-line: #000000;
+  /* An address you can follow. Deep enough to read as ink on a printed page
+     rather than as a screen colour, and still unmistakably a link. */
+  --paper-link: #0b3d91;
 
   --background: var(--ground);
   --foreground: var(--ink);
@@ -887,7 +890,7 @@ pre code {
 
 /* An address you can follow, in the blue a printed resume has always used. */
 .paper-run-link {
-  color: #0000ff;
+  color: var(--paper-link);
 }
 
 /* A stipple, not a tint: a pale wash vanished on white paper, dots do not. */

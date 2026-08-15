@@ -608,7 +608,7 @@ function textRun(block: Block, font: DocxFont): TextRun {
 			block.color === "mute"
 				? "5C626B"
 				: block.color === "link"
-					? "0000FF"
+					? "0B3D91"
 					: "17191C",
 	});
 }
