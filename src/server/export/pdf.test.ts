@@ -24,11 +24,29 @@ async function pageTexts(bytes: Uint8Array): Promise<string[]> {
 	);
 }
 
-function pageFromBlocks(blocks: { text?: string }[]): string {
-	return blocks
-		.map((block) => block.text?.trim())
-		.filter((text): text is string => Boolean(text))
-		.join("\n");
+/**
+ * What the page says, read the way a reader reads it: runs the engine set on
+ * one baseline are one line, and a small-capital label is the capitals it is
+ * drawn as. Extraction cannot see the block list, only the marks on the page.
+ */
+function pageFromBlocks(
+	blocks: { text?: string; y?: number; smallCaps?: boolean }[],
+): string {
+	const lines: string[] = [];
+	let lastY: number | null = null;
+	for (const block of blocks) {
+		const text = block.smallCaps
+			? (block.text ?? "").toUpperCase()
+			: (block.text ?? "").trim();
+		if (!text.trim()) continue;
+		if (lastY !== null && block.y === lastY) {
+			lines[lines.length - 1] = `${lines.at(-1)} ${text}`;
+			continue;
+		}
+		lines.push(text);
+		lastY = block.y ?? null;
+	}
+	return lines.join("\n");
 }
 
 describe("renderPdf fidelity", () => {

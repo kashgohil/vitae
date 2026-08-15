@@ -1,4 +1,5 @@
 import {
+	AlignmentType,
 	BorderStyle,
 	Document,
 	HeadingLevel,
@@ -9,6 +10,7 @@ import {
 	Table,
 	TableCell,
 	TableRow,
+	TabStopType,
 	TextRun,
 	WidthType,
 } from "docx";
@@ -16,7 +18,13 @@ import {
 import type { ResumeDocument, SectionId } from "#/shared";
 import { resolveDocxFont } from "#/shared/faces";
 import { BUNDLED_METRICS } from "#/shared/metrics";
-import { paginate } from "#/shared/paginate";
+import {
+	type Block,
+	PAGE_GEOMETRY,
+	PAGE_MARGIN,
+	PAGE_MARGIN_Y,
+	paginate,
+} from "#/shared/paginate";
 import {
 	contactLine,
 	formatYearMonthRange,
@@ -64,6 +72,11 @@ function runs(
 	];
 }
 
+/** The measure the page is set to, in points: the frame the preview drew. */
+function contentWidthOf(doc: ResumeDocument): number {
+	return PAGE_GEOMETRY[doc.design.paperSize].width - PAGE_MARGIN * 2;
+}
+
 function pageSize(paperSize: ResumeDocument["design"]["paperSize"]) {
 	if (paperSize === "a4") {
 		return { width: 11906, height: 16838 };
@@ -74,7 +87,14 @@ function pageSize(paperSize: ResumeDocument["design"]["paperSize"]) {
 function visibleSections(doc: ResumeDocument): SectionId[] {
 	return doc.design.sections.length
 		? doc.design.sections
-		: ["summary", "experience", "education", "certifications", "skills"];
+		: [
+				"summary",
+				"experience",
+				"projects",
+				"education",
+				"certifications",
+				"skills",
+			];
 }
 
 function heading(
@@ -82,11 +102,21 @@ function heading(
 	font: DocxFont,
 	rule: "none" | "underline" | "full",
 	caps: boolean,
+	smallCaps = false,
 ): Paragraph {
-	const text = caps ? label.toUpperCase() : label;
+	// Word has real small capitals: the label keeps its casing and Word sets it.
+	const text = caps && !smallCaps ? label.toUpperCase() : label;
 	return new Paragraph({
 		heading: HeadingLevel.HEADING_2,
-		children: runs(text, { bold: true, size: 20, font }),
+		children: [
+			new TextRun({
+				text,
+				bold: true,
+				smallCaps: smallCaps && caps,
+				size: smallCaps && caps ? 25 : 20,
+				font,
+			}),
+		],
 		border:
 			rule === "none"
 				? undefined
@@ -108,13 +138,14 @@ function roleParagraphs(
 	font: DocxFont,
 ): Paragraph[] {
 	const spec = TEMPLATE_REGISTRY[doc.design.template];
+	const contentWidth = contentWidthOf(doc);
 	const date = [
 		formatYearMonthRange(role.startDate, role.endDate),
 		role.location,
 	]
 		.filter(Boolean)
 		.join(" | ");
-	if (spec.id === "skills-first") {
+	if (spec.entry === "condensed") {
 		return [
 			new Paragraph({
 				children: runs(
@@ -124,6 +155,35 @@ function roleParagraphs(
 				spacing: { after: 80 },
 			}),
 		];
+	}
+	if (spec.entry === "split") {
+		const out: Paragraph[] = [
+			new Paragraph({
+				children: [
+					new TextRun({ text: role.title, bold: true, size: 22, font }),
+					new TextRun({ text: "\t" }),
+					new TextRun({
+						text: formatYearMonthRange(role.startDate, role.endDate),
+						size: 20,
+						font,
+					}),
+				],
+				tabStops: [{ type: TabStopType.RIGHT, position: twips(contentWidth) }],
+			}),
+			new Paragraph({
+				children: [
+					new TextRun({
+						text: [role.employer, role.location].filter(Boolean).join(", "),
+						italics: true,
+						size: 20,
+						font,
+					}),
+				],
+				spacing: { after: 60 },
+			}),
+		];
+		out.push(...bulletParagraphs(role, font));
+		return out;
 	}
 	const out: Paragraph[] = [
 		new Paragraph({
@@ -143,15 +203,22 @@ function roleParagraphs(
 			}),
 		);
 	}
-	for (const bullet of role.bullets) {
-		out.push(
+	out.push(...bulletParagraphs(role, font));
+	return out;
+}
+
+function bulletParagraphs(
+	role: ResumeDocument["experience"][number],
+	font: DocxFont,
+): Paragraph[] {
+	const out: Paragraph[] = role.bullets.map(
+		(bullet) =>
 			new Paragraph({
 				children: runs(bullet.text, { size: 20, font }),
 				bullet: { level: 0 },
 				spacing: { after: 60 },
 			}),
-		);
-	}
+	);
 	if (role.skillsUsed.length > 0) {
 		out.push(
 			new Paragraph({
@@ -169,17 +236,27 @@ function roleParagraphs(
 function skillsParagraphs(doc: ResumeDocument, font: DocxFont): Paragraph[] {
 	const spec = TEMPLATE_REGISTRY[doc.design.template];
 	if (
-		spec.id === "skills-first" &&
+		spec.skills === "grouped" &&
 		doc.skillGroups &&
 		doc.skillGroups.length > 0
 	) {
 		return doc.skillGroups.map(
 			(group) =>
 				new Paragraph({
-					children: runs(
-						`${group.group ? `${group.group[0]?.toUpperCase()}${group.group.slice(1)}: ` : ""}${group.items.join(", ")}`,
-						{ size: 20, font },
-					),
+					children: [
+						...(group.group
+							? [
+									new TextRun({
+										text: `${group.group[0]?.toUpperCase()}${group.group.slice(1)}: `,
+										bold: true,
+										size: 20,
+										font,
+									}),
+								]
+							: []),
+						new TextRun({ text: group.items.join(", "), size: 20, font }),
+					],
+					bullet: { level: 0 },
 					spacing: { after: 80 },
 				}),
 		);
@@ -210,13 +287,68 @@ function sectionParagraphs(
 	if (section === "experience") {
 		if (doc.experience.length === 0) return [];
 		return [
-			heading("Experience", font, spec.rule, caps),
+			heading(
+				"Experience",
+				font,
+				spec.rule,
+				caps,
+				spec.heading === "small-caps",
+			),
 			...doc.experience.flatMap((role) => roleParagraphs(doc, role, font)),
 		];
 	}
+	if (section === "projects") {
+		if (doc.projects.length === 0) return [];
+		const out: Paragraph[] = [
+			heading("Projects", font, spec.rule, caps, spec.heading === "small-caps"),
+		];
+		for (const item of doc.projects) {
+			const lines = [
+				{ text: item.name, bold: true, size: 22 },
+				item.startDate || item.endDate
+					? {
+							text: formatYearMonthRange(
+								item.startDate ?? "",
+								item.endDate ?? null,
+							),
+							size: 18,
+						}
+					: null,
+				item.description?.trim()
+					? { text: item.description.trim(), size: 20 }
+					: null,
+				item.url ? { text: item.url, size: 18 } : null,
+			].filter(Boolean) as Array<{
+				text: string;
+				bold?: boolean;
+				size: number;
+			}>;
+			for (const [index, line] of lines.entries()) {
+				out.push(
+					new Paragraph({
+						children: runs(line.text, {
+							bold: line.bold,
+							size: line.size,
+							font,
+						}),
+						spacing: index === lines.length - 1 ? { after: 80 } : undefined,
+					}),
+				);
+			}
+		}
+		return out;
+	}
 	if (section === "education") {
 		if (doc.education.length === 0) return [];
-		const out: Paragraph[] = [heading("Education", font, spec.rule, caps)];
+		const out: Paragraph[] = [
+			heading(
+				"Education",
+				font,
+				spec.rule,
+				caps,
+				spec.heading === "small-caps",
+			),
+		];
 		for (const item of doc.education) {
 			out.push(
 				new Paragraph({
@@ -245,7 +377,13 @@ function sectionParagraphs(
 	if (section === "certifications") {
 		if (doc.certifications.length === 0) return [];
 		return [
-			heading("Certifications", font, spec.rule, caps),
+			heading(
+				"Certifications",
+				font,
+				spec.rule,
+				caps,
+				spec.heading === "small-caps",
+			),
 			...doc.certifications.map(
 				(item) =>
 					new Paragraph({
@@ -260,7 +398,7 @@ function sectionParagraphs(
 	}
 	if (section === "skills" && doc.skills.length > 0) {
 		return [
-			heading("Skills", font, spec.rule, caps),
+			heading("Skills", font, spec.rule, caps, spec.heading === "small-caps"),
 			...skillsParagraphs(doc, font),
 		];
 	}
@@ -269,18 +407,46 @@ function sectionParagraphs(
 
 function headerParagraphs(doc: ResumeDocument, font: DocxFont): Paragraph[] {
 	const spec = TEMPLATE_REGISTRY[doc.design.template];
-	const contact = contactLine(doc);
+	const contact = contactLine(doc, { links: "domain" });
 	const shade =
 		spec.header === "banner"
 			? { type: ShadingType.CLEAR, fill: "D6D3CA" }
 			: undefined;
 	const after = spec.header === "inline" ? 80 : 80;
+	const centered = spec.header === "centered";
+	const align = centered ? AlignmentType.CENTER : undefined;
 	const name = new Paragraph({
-		children: runs(doc.contact.fullName, { bold: true, size: 32, font }),
+		children: runs(doc.contact.fullName, {
+			bold: true,
+			size: centered ? 44 : 32,
+			font,
+		}),
+		alignment: align,
 		spacing: { after },
 		shading: shade,
 	});
 	const out: Paragraph[] = [name];
+	if (centered) {
+		if (doc.headline) {
+			out.push(
+				new Paragraph({
+					children: runs(doc.headline, { size: 24, font }),
+					alignment: align,
+					spacing: { after: 80 },
+				}),
+			);
+		}
+		if (contact) {
+			out.push(
+				new Paragraph({
+					children: runs(contact, { size: 20, font }),
+					alignment: align,
+					spacing: { after: 200 },
+				}),
+			);
+		}
+		return out;
+	}
 	if (spec.header === "inline") {
 		if (contact) {
 			out.push(
@@ -360,16 +526,108 @@ function semanticChildren(
 	return [...header, table];
 }
 
+/**
+ * Word reflows, so a row of runs the engine placed side by side -- a title and
+ * its date, a marker and the line it marks -- has to arrive as one paragraph or
+ * it arrives as two lines. Runs sharing a baseline are one row.
+ */
+function rowsOf(blocks: Block[]): Block[][] {
+	const rows: Block[][] = [];
+	let current: Block[] = [];
+	for (const block of blocks) {
+		const first = current[0];
+		if (first && block.y === first.y) {
+			current.push(block);
+			continue;
+		}
+		if (current.length > 0) rows.push(current);
+		current = [block];
+	}
+	if (current.length > 0) rows.push(current);
+	return rows.map((row) => [...row].sort((a, b) => a.x - b.x));
+}
+
+function textRun(block: Block, font: DocxFont): TextRun {
+	return new TextRun({
+		text: block.text ?? "",
+		bold: block.weight === 600,
+		italics: block.italic,
+		smallCaps: block.smallCaps,
+		size: Math.round(block.sizePt * 2),
+		font,
+		color:
+			block.color === "mute"
+				? "5C626B"
+				: block.color === "link"
+					? "0000FF"
+					: "17191C",
+	});
+}
+
+function rowParagraph(
+	row: Block[],
+	font: DocxFont,
+	contentWidth: number,
+): Paragraph | null {
+	const lead = row[0];
+	if (!lead) return null;
+	const marker = lead.kind === "bullet" ? lead : null;
+	const body = marker ? row.slice(1) : row;
+	const text = body[0];
+	if (!text) return null;
+
+	/* The engine drew the marker in the indent and every line of its text past
+	   it. Word gets the same shape as a hanging indent and a tab. A centred run
+	   is not indented at all -- its x is where the measuring left it. */
+	const centered = lead.align === "center";
+	const left = centered ? 0 : Math.max(0, text.x - PAGE_MARGIN);
+	const hanging = marker ? Math.max(0, text.x - marker.x) : 0;
+	const children: TextRun[] = [];
+	if (marker) {
+		children.push(textRun(marker, font), new TextRun({ text: "\t" }));
+	}
+	for (const [index, block] of body.entries()) {
+		const previous = body[index - 1];
+		// A run the engine pushed to the far edge of the measure is a right tab.
+		if (previous && block.x + block.width >= PAGE_MARGIN + contentWidth - 1) {
+			children.push(new TextRun({ text: "\t" }));
+		} else if (previous) {
+			children.push(new TextRun({ text: " " }));
+		}
+		children.push(textRun(block, font));
+	}
+	return new Paragraph({
+		children,
+		alignment: centered
+			? AlignmentType.CENTER
+			: lead.justify
+				? AlignmentType.BOTH
+				: undefined,
+		indent:
+			left > 0 ? { left: twips(left), hanging: twips(hanging) } : undefined,
+		tabStops: [
+			...(hanging > 0
+				? [{ type: TabStopType.LEFT, position: twips(left) }]
+				: []),
+			{ type: TabStopType.RIGHT, position: twips(contentWidth) },
+		],
+		spacing: { after: 20 },
+	});
+}
+
 function blockChildren(doc: ResumeDocument, font: DocxFont): Paragraph[] {
 	const result = paginate(doc, doc.design, BUNDLED_METRICS);
+	const contentWidth =
+		PAGE_GEOMETRY[doc.design.paperSize].width - PAGE_MARGIN * 2;
 	const children: Paragraph[] = [];
 	for (const [index, page] of result.pages.entries()) {
 		if (index > 0) {
 			children.push(new Paragraph({ children: [new PageBreak()] }));
 		}
-		for (const block of page.blocks) {
-			if (block.kind === "rect") continue;
-			if (block.kind === "rule") {
+		for (const row of rowsOf(page.blocks)) {
+			const lead = row[0];
+			if (!lead || lead.kind === "rect") continue;
+			if (lead.kind === "rule") {
 				children.push(
 					new Paragraph({
 						border: {
@@ -385,22 +643,19 @@ function blockChildren(doc: ResumeDocument, font: DocxFont): Paragraph[] {
 				);
 				continue;
 			}
-			if (!block.text) continue;
-			children.push(
-				new Paragraph({
-					children: runs(block.text, {
-						bold: block.weight === 600,
-						size: Math.round(block.sizePt * 2),
-						font,
-						color: block.color === "mute" ? "5C626B" : "17191C",
-					}),
-					spacing: { after: 20 },
-				}),
+			const paragraph = rowParagraph(
+				row.filter((block) => block.text),
+				font,
+				contentWidth,
 			);
+			if (paragraph) children.push(paragraph);
 		}
 	}
 	return children;
 }
+
+/** Word measures margins in twips: twenty to the point. */
+const twips = (pt: number) => Math.round(pt * 20);
 
 export async function renderDocx(doc: ResumeDocument): Promise<Uint8Array> {
 	const font = fontFor(doc);
@@ -414,7 +669,14 @@ export async function renderDocx(doc: ResumeDocument): Promise<Uint8Array> {
 				properties: {
 					page: {
 						size: pageSize(doc.design.paperSize),
-						margin: { top: 720, bottom: 720, left: 720, right: 720 },
+						// The same frame the preview drew, or the file it promised is a
+						// different document.
+						margin: {
+							top: twips(PAGE_MARGIN_Y),
+							bottom: twips(PAGE_MARGIN_Y),
+							left: twips(PAGE_MARGIN),
+							right: twips(PAGE_MARGIN),
+						},
 					},
 				},
 				children,

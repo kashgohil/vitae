@@ -485,7 +485,7 @@ pre code {
 .import-rail {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 0;
   min-height: 0;
   overflow-y: auto;
   background: var(--chrome);
@@ -883,6 +883,11 @@ pre code {
 
 .paper-run-mute {
   color: var(--paper-ink-2);
+}
+
+/* An address you can follow, in the blue a printed resume has always used. */
+.paper-run-link {
+  color: #0000ff;
 }
 
 /* A stipple, not a tint: a pale wash vanished on white paper, dots do not. */

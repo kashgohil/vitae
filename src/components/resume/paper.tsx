@@ -6,6 +6,7 @@ import {
 	BUNDLED_METRICS,
 	baselineLineHeight,
 	cssFontStack,
+	type FaceMetrics,
 	facePair,
 } from "#/shared/metrics";
 import {
@@ -13,6 +14,7 @@ import {
 	PAGE_GEOMETRY,
 	type PaginateResult,
 	paginate,
+	widthOfText,
 } from "#/shared/paginate";
 import { paperSizeLabel } from "#/shared/paper-size";
 
@@ -127,6 +129,23 @@ export function PaperBlocks({
 	);
 }
 
+/**
+ * A run is set as one unbroken line -- `white-space: pre` -- so the browser
+ * has no break opportunity to justify at. The engine measured the line short
+ * of its measure; handing that shortfall to the word spaces is the same sum
+ * the PDF writer does, and it lands the line flush on both edges.
+ */
+function justifySpacing(
+	block: Block,
+	metrics: FaceMetrics,
+): number | undefined {
+	const words = (block.text ?? "").split(" ").filter(Boolean).length;
+	if (words < 2) return undefined;
+	const slack =
+		block.width - widthOfText(block.text ?? "", metrics, block.sizePt);
+	return slack > 0 ? slack / (words - 1) : undefined;
+}
+
 function PaperBlock({
 	block,
 	warn,
@@ -170,6 +189,7 @@ function PaperBlock({
 			className={cn(
 				"paper-run",
 				block.color === "mute" && "paper-run-mute",
+				block.color === "link" && "paper-run-link",
 				warn && "paper-run-warn",
 				focused && "paper-run-focus",
 			)}
@@ -181,7 +201,10 @@ function PaperBlock({
 				fontFamily: cssFontStack(block.face),
 				fontSize: block.sizePt,
 				fontWeight: block.weight,
+				fontStyle: block.italic ? "italic" : undefined,
+				fontVariant: block.smallCaps ? "small-caps" : undefined,
 				lineHeight: `${baselineLineHeight(metrics, block.sizePt)}px`,
+				wordSpacing: block.justify ? justifySpacing(block, metrics) : undefined,
 			}}
 		>
 			{block.text}

@@ -4,7 +4,13 @@ import {
 	facePair,
 	type MetricsTable,
 } from "./metrics";
-import { contactLine, formatYearMonthRange, roleHeading } from "./plain-text";
+import {
+	contactLine,
+	displayUrl,
+	formatYearMonthRange,
+	formatYearRange,
+	roleHeading,
+} from "./plain-text";
 import type { ResumeDesign } from "./schema/design";
 import type { ResumeDocument, ResumeRoleBlock } from "./schema/document";
 import type { SectionId, TemplateSpec } from "./schema/template";
@@ -20,17 +26,47 @@ export const PAGE_GEOMETRY = {
 	a4: { width: 595.28, height: 841.89 },
 } as const;
 
-export const PAGE_MARGIN = 54;
+/*
+ * Two margins, not one: the side margin sets the measure and the top and bottom
+ * only buy back page. Widening the measure past this starts costing legibility,
+ * so the vertical is the one that gives.
+ */
+export const PAGE_MARGIN = 51;
+export const PAGE_MARGIN_Y = 44;
 
+/*
+ * Baseline to baseline, as a multiple of the type size. `normal` is 1.2, the
+ * value a book is set at and the one the reference resume uses: 1.3 is a page
+ * of copy, not a page a reader scans, and over forty lines it costs six of
+ * them.
+ */
 export const LEADING_RATIO = {
 	tight: 1.15,
-	normal: 1.3,
-	open: 1.45,
+	normal: 1.2,
+	open: 1.35,
 } as const;
 
-export type BlockColor = "ink" | "mute" | "band";
+export type BlockColor = "ink" | "mute" | "band" | "link";
 
-export type Block = {
+/*
+ * Four ways a run can be set that its x, y and weight cannot carry. The
+ * absolutely placed renderers -- the preview and the PDF -- take x as the
+ * authority and read these for the drawing itself; Word reflows the page and
+ * has only these to go on, which is why `align` is recorded at all when the
+ * engine has already centred the run by hand.
+ */
+export type BlockStyle = {
+	/** An organisation, a caption, a project's blurb: slanted, never bold. */
+	italic?: boolean;
+	/** Word spaces stretch to the run's width. Never the last line of a text. */
+	justify?: boolean;
+	/** A large initial, then capitals set smaller for the rest of the label. */
+	smallCaps?: boolean;
+	/** Why the run sits where it does, for the renderer that reflows. */
+	align?: "center";
+};
+
+export type Block = BlockStyle & {
 	page: number;
 	x: number;
 	y: number;
@@ -68,7 +104,7 @@ export type ColumnGeometry = {
 	side: ColumnBox | null;
 };
 
-type Run = {
+type Run = BlockStyle & {
 	kind: "text" | "bullet" | "rule" | "gap" | "rect";
 	text?: string;
 	sizePt: number;
@@ -81,6 +117,8 @@ type Run = {
 	width?: number;
 	height?: number;
 	advance?: boolean;
+	/** A gap that tops the space up to `gap` instead of adding `gap` to it. */
+	absorb?: boolean;
 };
 
 type RoleParts = {
@@ -101,6 +139,12 @@ type Cursor = {
 	x: number;
 	width: number;
 	y: number;
+	/**
+	 * Space opened since the last line was set. An absorbing gap tops this up to
+	 * its own size rather than adding to it, which is how a section label keeps
+	 * the same air above it whether it follows a paragraph or a bulleted list.
+	 */
+	advanced: number;
 };
 
 type Engine = {
@@ -118,6 +162,10 @@ type Engine = {
 	printPageNumbers: boolean;
 	spec: TemplateSpec;
 	condenseRoles: boolean;
+	/** Title and dates on one row, the organisation italic on the next. */
+	splitEntries: boolean;
+	justifyBody: boolean;
+	groupSkills: boolean;
 };
 
 function ptToMm(pt: number): number {
@@ -170,9 +218,13 @@ export function toWinAnsi(text: string): string {
 	for (const char of text) {
 		switch (char) {
 			case "•":
+				out += "-";
+				break;
+			// Every face here carries an en dash, and it is what a date range and
+			// a bullet's mark are set with. An em dash folds into it.
 			case "–":
 			case "—":
-				out += "-";
+				out += "–";
 				break;
 			case "’":
 			case "‘":
@@ -208,11 +260,17 @@ export function widthOfText(
 	return (units / metrics.unitsPerEm) * sizePt;
 }
 
+/**
+ * `firstWidth` is the measure the opening line has to live in when something
+ * already sits on that line -- a bold label a skills group leads with. Every
+ * line after it returns to the full measure.
+ */
 export function wrapText(
 	text: string,
 	metrics: FaceMetrics,
 	sizePt: number,
 	maxWidth: number,
+	firstWidth = maxWidth,
 ): string[] {
 	const words = toWinAnsi(text).split(/\s+/).filter(Boolean);
 	if (words.length === 0) return [];
@@ -220,7 +278,8 @@ export function wrapText(
 	let current = "";
 	for (const word of words) {
 		const next = current ? `${current} ${word}` : word;
-		if (widthOfText(next, metrics, sizePt) > maxWidth && current) {
+		const measure = lines.length === 0 ? firstWidth : maxWidth;
+		if (widthOfText(next, metrics, sizePt) > measure && current) {
 			lines.push(current);
 			current = word;
 		} else {
@@ -238,10 +297,12 @@ function sumGaps(runs: Run[]): number {
 	}, 0);
 }
 
+/**
+ * Lines of type on the page. A bullet's marker hangs on the same baseline as
+ * the first line of its text, so counting it would count that line twice.
+ */
 function lineCount(blocks: Block[]): number {
-	return blocks.filter(
-		(block) => block.kind !== "rule" && block.kind !== "rect",
-	).length;
+	return blocks.filter((block) => block.kind === "text").length;
 }
 
 export function nextTighterLeading(
@@ -274,6 +335,8 @@ export function culpritLabel(doc: ResumeDocument, sourceId: string): string {
 	}
 	const cert = doc.certifications.find((item) => item.id === sourceId);
 	if (cert) return cert.name;
+	const project = doc.projects.find((item) => item.id === sourceId);
+	if (project) return project.name;
 	return sourceId;
 }
 
@@ -326,9 +389,13 @@ export function isLayoutChrome(text: string): boolean {
 	if (!trimmed) return true;
 	if (/^\d+$/.test(trimmed)) return true;
 	if (/\(continued\)$/i.test(trimmed)) return true;
+	// The mark a bullet hangs on is furniture, not a word off the page.
+	if (/^[-–—•]$/.test(trimmed)) return true;
 	if (LAYOUT_CHROME.has(trimmed)) return true;
 	const grouped = trimmed.match(/^([A-Za-z]+):\s/);
 	if (grouped && LAYOUT_CHROME.has(grouped[1] ?? "")) return false;
+	// A group's label, set on its own so the items can run on after it.
+	if (LAYOUT_CHROME.has(trimmed.replace(/:$/, ""))) return true;
 	return false;
 }
 
@@ -344,8 +411,75 @@ function metricsFor(engine: Engine, weight: 400 | 600): FaceMetrics {
  */
 const MIN_ADVANCE = LEADING_RATIO.tight;
 
-/** Where a section rule sits under its heading, as a share of the heading size. */
-const RULE_DROP = 1.32;
+/**
+ * Where a section rule sits under its heading, as a share of the heading size.
+ * Far enough to clear a descender in "Summary", and no further: the rule belongs
+ * to the heading, and every point here is a point of page.
+ */
+const RULE_DROP = 1.26;
+
+/*
+ * The vertical rhythm, at the 10pt reference size and before density scales it.
+ * Every value is a baseline-to-baseline advance, so lineGap() may floor it: a
+ * gap smaller than the type it follows buys nothing, it just hits the floor.
+ * These are the spaces between things, and on a page whose whole job is to hold
+ * as much as it can legibly hold, each of them has to earn its points.
+ */
+const GAP = {
+	/** A title to the caption underneath it. */
+	title: 12,
+	/** A caption line: a date, a link, a "Skills used" tail. */
+	meta: 10,
+	/** The caption that closes the head of an entry, before its bullets. */
+	captionTail: 20,
+	/** One entry to the next inside a section. */
+	entry: 12,
+	/** One marked line to the next: a bullet is its own paragraph. */
+	bulletTail: 15.4,
+	/** One skills group to the next -- single lines, so they stand further apart. */
+	groupTail: 17.2,
+	/** The rest a role takes before the next one starts. */
+	roleTail: 4.5,
+	/**
+	 * Above a section heading: the total space, not an addition to it. Whatever
+	 * the section above left behind counts towards this.
+	 */
+	heading: 26.4,
+	/** A section rule to the first line under it. */
+	rule: 4,
+	/** Between the lines of the page header. */
+	header: 21,
+	/** Below the header -- the one gap that has to close a block, not open one. */
+	headerTail: 25,
+} as const;
+
+/**
+ * The type scale, as multiples of the body size -- the one the reference is
+ * set on, which is a 10pt document: \LARGE for the name, \Large for a section
+ * label, \small for the contact line, and everything else at \normalsize.
+ */
+const SIZE = {
+	name: 17.3,
+	headline: 10,
+	contact: 9,
+	heading: 14.4,
+	entryTitle: 10,
+} as const;
+
+/**
+ * An entry hangs off its section label by this much: the labels sit flush on
+ * the margin and everything under them is stepped in, which is what makes the
+ * sections read as sections without a second rule.
+ */
+const ENTRY_INDENT = 5;
+
+/** Shift a laid-out row sideways, keeping its own internal offsets. */
+function indentRuns(runs: Run[], dx: number): Run[] {
+	if (dx === 0) return runs;
+	return runs.map((run) =>
+		run.kind === "gap" ? run : { ...run, offsetX: (run.offsetX ?? 0) + dx },
+	);
+}
 
 function lineGap(sizePt: number, gap: number): number {
 	return Math.max(gap, sizePt * MIN_ADVANCE);
@@ -354,7 +488,7 @@ function lineGap(sizePt: number, gap: number): number {
 function makeRun(
 	engine: Engine,
 	text: string,
-	opts: {
+	opts: BlockStyle & {
 		size: number;
 		weight?: 400 | 600;
 		color?: BlockColor;
@@ -362,6 +496,7 @@ function makeRun(
 		kind?: "text" | "bullet";
 		sourceId?: string;
 		maxWidth?: number;
+		firstWidth?: number;
 		offsetX?: number;
 		width?: number;
 		advance?: boolean;
@@ -369,50 +504,102 @@ function makeRun(
 ): Run[] {
 	const weight = opts.weight ?? 400;
 	const maxWidth = opts.maxWidth ?? engine.maxWidth;
-	const lines = wrapText(text, metricsFor(engine, weight), opts.size, maxWidth);
+	const metrics = metricsFor(engine, weight);
+	const lines = wrapText(text, metrics, opts.size, maxWidth, opts.firstWidth);
 	const gap = lineGap(opts.size, opts.gap);
-	return lines.map((line) => ({
-		kind: opts.kind ?? "text",
-		text: line,
-		sizePt: opts.size,
-		weight,
-		color: opts.color ?? "ink",
-		gap,
-		sourceId: opts.sourceId,
-		face: engine.face,
-		offsetX: opts.offsetX,
-		width: opts.width ?? opts.maxWidth,
-		advance: opts.advance,
-	}));
+	const last = lines.length - 1;
+	return lines.map((line, index) => {
+		/* A centred line is measured, not stretched: it takes its own width and
+		   the slack is split either side of it. */
+		const width =
+			opts.align === "center"
+				? widthOfText(line, metrics, opts.size)
+				: (opts.width ?? opts.maxWidth);
+		const offsetX =
+			opts.align === "center"
+				? (opts.offsetX ?? 0) + (maxWidth - (width ?? maxWidth)) / 2
+				: opts.offsetX;
+		return {
+			kind: opts.kind ?? "text",
+			text: line,
+			sizePt: opts.size,
+			weight,
+			color: opts.color ?? "ink",
+			gap,
+			sourceId: opts.sourceId,
+			face: engine.face,
+			offsetX,
+			width,
+			advance: opts.advance,
+			italic: opts.italic,
+			smallCaps: opts.smallCaps,
+			align: opts.align,
+			// The line that ends a text is set as it falls. Stretching it would
+			// space out a half-empty line to the full measure.
+			justify: opts.justify && index < last ? true : undefined,
+		};
+	});
 }
 
 function headingLabel(engine: Engine, label: string): string {
 	return engine.headingCase === "caps" ? label.toUpperCase() : label;
 }
 
+/** How much smaller the capitals are than the initial that opens them. */
+export const SMALL_CAPS = 0.78;
+
+/**
+ * A small-capital label keeps its own casing: the renderers set the initial at
+ * `size` and the rest as capitals at `SMALL_CAPS` of it, so the width is the
+ * sum of two measures rather than one.
+ */
+function smallCapsWidth(engine: Engine, text: string, size: number): number {
+	const metrics = metricsFor(engine, 600);
+	return (
+		widthOfText(text.slice(0, 1), metrics, size) +
+		widthOfText(text.slice(1).toUpperCase(), metrics, size * SMALL_CAPS)
+	);
+}
+
 function headingRuns(engine: Engine, label: string): Run[] {
-	const title = headingLabel(engine, label);
-	const size = 10 * engine.k;
-	const width = widthOfText(title, metricsFor(engine, 600), size);
+	/* Small capitals are a way of setting capitals, so a writer who asked for
+	   title case has asked out of them. */
+	const smallCaps =
+		engine.spec.heading === "small-caps" && engine.headingCase === "caps";
+	const title = smallCaps ? label : headingLabel(engine, label);
+	const size = (smallCaps ? SIZE.heading : 10) * engine.k;
+	const width = smallCaps
+		? smallCapsWidth(engine, title, size)
+		: widthOfText(title, metricsFor(engine, 600), size);
 	const ruleWidth = engine.spec.rule === "full" ? engine.maxWidth : width;
+	/*
+	 * A heading's space sits above it, not below: that is what groups it with the
+	 * section it opens rather than the one it follows. So the gap before the
+	 * heading pays for the separation, and the rule sits close to its content.
+	 */
 	const runs: Run[] = [
 		{
 			kind: "gap",
 			sizePt: 0,
 			weight: 400,
 			color: "ink",
-			gap: space(engine, 10 * engine.k),
+			gap: space(engine, GAP.heading * engine.k),
+			// Tops the space up rather than adding to it, so a label keeps the same
+			// air whether a paragraph or a bulleted list ran out above it.
+			absorb: true,
 			face: engine.face,
 		},
 		// The rule lands where this run ends, so the label has to clear its own
 		// descender first — density never squeezes the rule up into the type.
+		// Without a rule the heading still needs that room: nothing else separates
+		// it from the entry title below, and two bold lines cannot share an edge.
 		...makeRun(engine, title, {
 			size,
 			weight: 600,
+			smallCaps: smallCaps || undefined,
 			gap:
-				engine.spec.rule === "none"
-					? space(engine, 8 * engine.k)
-					: size * RULE_DROP,
+				size * RULE_DROP +
+				(engine.spec.rule === "none" ? space(engine, GAP.rule * engine.k) : 0),
 		}),
 	];
 	if (engine.spec.rule !== "none") {
@@ -421,7 +608,8 @@ function headingRuns(engine: Engine, label: string): Run[] {
 			sizePt: 0.6,
 			weight: 400,
 			color: "mute",
-			gap: space(engine, 12 * engine.k),
+			// A hairline is not a line of type and does not need a line's advance.
+			gap: space(engine, GAP.rule * engine.k),
 			face: engine.face,
 			width: ruleWidth,
 		});
@@ -438,21 +626,28 @@ function pairTitleAndDate(
 		metaSize: number;
 		sourceId: string;
 		bold?: boolean;
+		metaColor?: BlockColor;
+		metaItalic?: boolean;
+		/** What the row leaves behind it. A caption line wants less than an entry. */
+		tailGap?: number;
 	},
 ): Run[] {
+	const metaColor = opts.metaColor ?? "mute";
+	const tailGap = opts.tailGap ?? space(engine, GAP.meta * engine.k);
 	if (engine.spec.dates !== "right" || !date) {
 		const runs = makeRun(engine, title, {
 			size: opts.titleSize,
 			weight: opts.bold === false ? 400 : 600,
-			gap: space(engine, 13 * engine.k),
+			gap: space(engine, GAP.title * engine.k),
 			sourceId: opts.sourceId,
 		});
 		if (date) {
 			runs.push(
 				...makeRun(engine, date, {
 					size: opts.metaSize,
-					color: "mute",
-					gap: space(engine, 12 * engine.k),
+					color: metaColor,
+					italic: opts.metaItalic,
+					gap: tailGap,
 					sourceId: opts.sourceId,
 				}),
 			);
@@ -466,7 +661,7 @@ function pairTitleAndDate(
 	const titles = makeRun(engine, title, {
 		size: opts.titleSize,
 		weight: opts.bold === false ? 400 : 600,
-		gap: space(engine, 13 * engine.k),
+		gap: space(engine, GAP.title * engine.k),
 		sourceId: opts.sourceId,
 		maxWidth: titleWidth,
 		width: titleWidth,
@@ -476,7 +671,8 @@ function pairTitleAndDate(
 		text: date,
 		sizePt: opts.metaSize,
 		weight: 400,
-		color: "mute",
+		color: metaColor,
+		italic: opts.metaItalic,
 		gap: 0,
 		sourceId: opts.sourceId,
 		face: engine.face,
@@ -484,7 +680,6 @@ function pairTitleAndDate(
 		width: dateWidth,
 		advance: false,
 	};
-	const tailGap = space(engine, 12 * engine.k);
 	const first = titles[0];
 	if (!first) {
 		return [
@@ -511,8 +706,111 @@ function pairTitleAndDate(
 	];
 }
 
+/**
+ * How far a bullet's text hangs off its marker, as a share of the body size.
+ * The marker sits in that space; every line of the text, first or fifth, starts
+ * at the far edge of it, which is what makes the block read as one paragraph
+ * with a mark beside it rather than a line that happens to start with a dash.
+ */
+const HANG = 1.07;
+
+/** A marker hanging in the indent, on the baseline of the first line it marks. */
+function markerRun(engine: Engine, marker: string, sourceId?: string): Run {
+	return {
+		kind: "bullet",
+		// Set straight, not through toWinAnsi: an en dash is what the mark is,
+		// and every face here carries one.
+		text: marker,
+		sizePt: engine.size,
+		weight: 400,
+		color: "ink",
+		gap: 0,
+		sourceId,
+		face: engine.face,
+		width: widthOfText(marker, metricsFor(engine, 400), engine.size),
+		advance: false,
+	};
+}
+
+function bulletRuns(
+	engine: Engine,
+	text: string,
+	opts: { gap: number; sourceId?: string; marker?: string; tail?: number },
+): Run[] {
+	const hang = engine.size * HANG;
+	const measure = Math.max(40, engine.maxWidth - hang);
+	const lines = makeRun(engine, text, {
+		size: engine.size,
+		gap: opts.gap,
+		sourceId: opts.sourceId,
+		maxWidth: measure,
+		width: measure,
+		offsetX: hang,
+		justify: engine.justifyBody || undefined,
+	});
+	if (lines.length === 0) return [];
+	// Its lines run on at the body's leading; the bullet itself closes with more,
+	// which is what separates one point from the next.
+	const close = lines.at(-1);
+	if (close) {
+		close.gap = lineGap(
+			close.sizePt,
+			space(engine, (opts.tail ?? GAP.bulletTail) * engine.k),
+		);
+	}
+	return [markerRun(engine, opts.marker ?? "–", opts.sourceId), ...lines];
+}
+
+/**
+ * A marked line that opens with a bold label -- "Languages: TypeScript, Go".
+ * The label holds the start of the first line, and what follows runs on from
+ * it and then wraps back under the label, not under the mark.
+ */
+function labelledBulletRuns(
+	engine: Engine,
+	label: string,
+	text: string,
+	opts: { gap: number; sourceId?: string; marker?: string; tail?: number },
+): Run[] {
+	const hang = engine.size * HANG;
+	const measure = Math.max(40, engine.maxWidth - hang);
+	if (!label) return bulletRuns(engine, text, opts);
+	const labelWidth = widthOfText(
+		`${label} `,
+		metricsFor(engine, 600),
+		engine.size,
+	);
+	const lines = makeRun(engine, text, {
+		size: engine.size,
+		gap: opts.gap,
+		sourceId: opts.sourceId,
+		maxWidth: measure,
+		width: measure,
+		offsetX: hang,
+		firstWidth: measure - labelWidth,
+	});
+	const first = lines[0];
+	if (!first) return [];
+	first.offsetX = hang + labelWidth;
+	first.width = measure - labelWidth;
+	const close = lines.at(-1);
+	if (close && opts.tail !== undefined) {
+		close.gap = lineGap(close.sizePt, space(engine, opts.tail * engine.k));
+	}
+	return [
+		markerRun(engine, opts.marker ?? "•", opts.sourceId),
+		{
+			...markerRun(engine, label, opts.sourceId),
+			weight: 600,
+			offsetX: hang,
+			width: labelWidth,
+		},
+		...lines,
+	];
+}
+
 function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
-	const titleSize = 11 * engine.k;
+	const titleSize = (engine.splitEntries ? SIZE.entryTitle : 11) * engine.k;
 	const metaSize = 9 * engine.k;
 	const bodyGap = engine.size * engine.leading;
 	const date = [
@@ -532,7 +830,7 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 				header: makeRun(engine, line, {
 					size: titleSize,
 					weight: 600,
-					gap: space(engine, 12 * engine.k),
+					gap: space(engine, GAP.entry * engine.k),
 					sourceId: role.roleId,
 				}),
 				bullets: [],
@@ -541,18 +839,47 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 		};
 	}
 
-	const header = pairTitleAndDate(engine, roleHeading(role), date, {
-		titleSize,
-		metaSize,
-		sourceId: role.roleId,
-	});
+	/*
+	 * Split: the title takes the row with the date, and the house it was done
+	 * in follows in italic underneath. Joined: one line carries both, and the
+	 * date line under it carries the place.
+	 */
+	const header = engine.splitEntries
+		? [
+				...pairTitleAndDate(
+					engine,
+					role.title,
+					formatYearMonthRange(role.startDate, role.endDate),
+					{
+						titleSize,
+						metaSize: engine.size,
+						metaColor: "ink",
+						sourceId: role.roleId,
+						tailGap: space(engine, GAP.title * engine.k),
+					},
+				),
+				...makeRun(
+					engine,
+					[role.employer, role.location].filter(Boolean).join(", "),
+					{
+						size: engine.size,
+						italic: true,
+						gap: space(
+							engine,
+							(role.bullets.length > 0 ? GAP.captionTail : GAP.entry) *
+								engine.k,
+						),
+						sourceId: role.roleId,
+					},
+				),
+			]
+		: pairTitleAndDate(engine, roleHeading(role), date, {
+				titleSize,
+				metaSize,
+				sourceId: role.roleId,
+			});
 	const bullets = role.bullets.map((bullet) =>
-		makeRun(engine, `-  ${bullet.text}`, {
-			size: engine.size,
-			gap: bodyGap,
-			kind: "bullet",
-			sourceId: bullet.id,
-		}),
+		bulletRuns(engine, bullet.text, { gap: bodyGap, sourceId: bullet.id }),
 	);
 	const tail: Run[] = [];
 	if (role.skillsUsed.length > 0) {
@@ -560,7 +887,7 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 			...makeRun(engine, `Skills used: ${role.skillsUsed.join(", ")}`, {
 				size: metaSize,
 				color: "mute",
-				gap: space(engine, 12 * engine.k),
+				gap: space(engine, GAP.meta * engine.k),
 				sourceId: role.roleId,
 			}),
 		);
@@ -570,7 +897,7 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 		sizePt: 0,
 		weight: 400,
 		color: "ink",
-		gap: space(engine, 8 * engine.k),
+		gap: space(engine, GAP.roleTail * engine.k),
 		face: engine.face,
 	});
 	return {
@@ -585,11 +912,162 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 	};
 }
 
+/**
+ * The header closes with a wider gap than it keeps inside itself: that is what
+ * makes it read as a block rather than as the first lines of the body. A floor,
+ * not a setting -- the last line's own advance wins whenever it is larger.
+ */
+function closeHeader(engine: Engine, runs: Run[]): Run[] {
+	const last = [...runs].reverse().find((run) => run.advance !== false);
+	if (last) {
+		last.gap = Math.max(
+			last.gap,
+			lineGap(last.sizePt, space(engine, GAP.headerTail * engine.k)),
+		);
+	}
+	return runs;
+}
+
+/**
+ * The contact line as the reference sets it: where you are, in ink, then every
+ * way of reaching you in link blue, separated by rules and centred a line at a
+ * time. A link shows the label its writer gave it -- "LinkedIn", or the domain
+ * spelled the way they would say it -- which is why this cannot be one run.
+ */
+function contactRuns(doc: ResumeDocument, engine: Engine): Run[] {
+	const place = [doc.contact.city, doc.contact.region, doc.contact.country]
+		.filter(Boolean)
+		.join(", ");
+	const parts: Array<{ text: string; color: BlockColor }> = [];
+	if (place) parts.push({ text: place, color: "ink" });
+	if (doc.contact.email) parts.push({ text: doc.contact.email, color: "link" });
+	if (doc.contact.phone) parts.push({ text: doc.contact.phone, color: "link" });
+	for (const link of doc.contact.links) {
+		const text = link.label.trim() || displayUrl(link.url);
+		if (text) parts.push({ text, color: "link" });
+	}
+	if (parts.length === 0) return [];
+
+	const size = SIZE.contact * engine.k;
+	const metrics = metricsFor(engine, 400);
+	const measure = (text: string) => widthOfText(toWinAnsi(text), metrics, size);
+	const separator = " | ";
+	const separatorWidth = measure(separator);
+
+	// Pack the parts into lines the measure can hold, keeping the rules inside
+	// the line they divide -- a line never opens or closes on one.
+	const lines: Array<Array<{ text: string; color: BlockColor }>> = [];
+	let current: Array<{ text: string; color: BlockColor }> = [];
+	let width = 0;
+	for (const part of parts) {
+		const partWidth = measure(part.text);
+		const added = current.length === 0 ? partWidth : separatorWidth + partWidth;
+		if (current.length > 0 && width + added > engine.maxWidth) {
+			lines.push(current);
+			current = [part];
+			width = partWidth;
+			continue;
+		}
+		current.push(part);
+		width += added;
+	}
+	if (current.length > 0) lines.push(current);
+
+	const gap = lineGap(size, space(engine, 15 * engine.k));
+	const runs: Run[] = [];
+	for (const line of lines) {
+		const lineWidth = line.reduce(
+			(total, part, index) =>
+				total + measure(part.text) + (index > 0 ? separatorWidth : 0),
+			0,
+		);
+		let x = (engine.maxWidth - lineWidth) / 2;
+		line.forEach((part, index) => {
+			if (index > 0) {
+				runs.push({
+					kind: "text",
+					text: separator.trim(),
+					sizePt: size,
+					weight: 400,
+					color: "ink",
+					gap: 0,
+					sourceId: "contact",
+					face: engine.face,
+					offsetX: x + measure(" "),
+					width: separatorWidth,
+					advance: false,
+					align: "center",
+				});
+				x += separatorWidth;
+			}
+			const partWidth = measure(part.text);
+			runs.push({
+				kind: "text",
+				text: toWinAnsi(part.text),
+				sizePt: size,
+				weight: 400,
+				color: part.color,
+				gap: 0,
+				sourceId: "contact",
+				face: engine.face,
+				offsetX: x,
+				width: partWidth,
+				advance: false,
+				align: "center",
+			});
+			x += partWidth;
+		});
+		// One line's worth of advance, once, however many runs drew it.
+		runs.push({
+			kind: "gap",
+			sizePt: size,
+			weight: 400,
+			color: "ink",
+			gap,
+			face: engine.face,
+		});
+	}
+	return runs;
+}
+
 function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 	const nameSize =
-		engine.spec.header === "inline" ? 16 * engine.k : 18 * engine.k;
-	const contact = contactLine(doc);
-	const after = space(engine, 16 * engine.k);
+		engine.spec.header === "inline"
+			? 16 * engine.k
+			: engine.spec.header === "centered"
+				? SIZE.name * engine.k
+				: 18 * engine.k;
+	const contact = contactLine(doc, { links: "domain" });
+	const after = space(engine, GAP.header * engine.k);
+
+	/*
+	 * Centred: a masthead. The name over the line of work over the ways to make
+	 * contact, each measured and set about the middle of the measure, and all of
+	 * it in black -- there is nothing here a reader should skip.
+	 */
+	if (engine.spec.header === "centered") {
+		const header: Run[] = [
+			...makeRun(engine, doc.contact.fullName, {
+				size: nameSize,
+				weight: 600,
+				align: "center",
+				gap: after,
+				sourceId: "contact",
+			}),
+		];
+		if (doc.headline) {
+			header.push(
+				...makeRun(engine, doc.headline, {
+					size: SIZE.headline * engine.k,
+					align: "center",
+					gap: space(engine, 16 * engine.k),
+					sourceId: "contact",
+				}),
+			);
+		}
+		header.push(...contactRuns(doc, engine));
+		return [{ kind: "atomic", runs: closeHeader(engine, header) }];
+	}
 
 	if (engine.spec.header === "inline") {
 		const nameWidth = widthOfText(
@@ -617,7 +1095,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 			const lastRest = rest.at(-1);
 			const nameTail = lineGap(
 				nameSize,
-				doc.headline ? space(engine, 12 * engine.k) : after,
+				doc.headline ? space(engine, GAP.header * engine.k) : after,
 			);
 			if (lastRest) lastRest.gap = nameTail;
 			header.push(
@@ -650,7 +1128,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 				...makeRun(engine, doc.contact.fullName, {
 					size: nameSize,
 					weight: 600,
-					gap: space(engine, 16 * engine.k),
+					gap: after,
 					sourceId: "contact",
 				}),
 			);
@@ -675,7 +1153,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 				}),
 			);
 		}
-		return [{ kind: "atomic", runs: header }];
+		return [{ kind: "atomic", runs: closeHeader(engine, header) }];
 	}
 
 	if (engine.spec.header === "banner") {
@@ -687,7 +1165,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 			...makeRun(innerEngine, doc.contact.fullName, {
 				size: nameSize,
 				weight: 600,
-				gap: space(engine, 16 * engine.k),
+				gap: after,
 				sourceId: "contact",
 				maxWidth: inner,
 				width: inner,
@@ -699,7 +1177,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 				...makeRun(innerEngine, doc.headline, {
 					size: 11 * engine.k,
 					color: "mute",
-					gap: space(engine, 14 * engine.k),
+					gap: space(engine, GAP.header * engine.k),
 					sourceId: "contact",
 					maxWidth: inner,
 					width: inner,
@@ -712,7 +1190,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 				...makeRun(innerEngine, contact, {
 					size: 9 * engine.k,
 					color: "mute",
-					gap: space(engine, 12 * engine.k),
+					gap: space(engine, GAP.header * engine.k),
 					sourceId: "contact",
 					maxWidth: inner,
 					width: inner,
@@ -749,7 +1227,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 				sizePt: 0,
 				weight: 400,
 				color: "ink",
-				gap: padY + after,
+				gap: padY + space(engine, GAP.headerTail * engine.k),
 				face: engine.face,
 			},
 		];
@@ -760,7 +1238,8 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 		...makeRun(engine, doc.contact.fullName, {
 			size: nameSize,
 			weight: 600,
-			gap: space(engine, 20 * engine.k),
+			// The name is set large enough that its own floor governs this.
+			gap: after,
 			sourceId: "contact",
 		}),
 	];
@@ -769,7 +1248,7 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 			...makeRun(engine, doc.headline, {
 				size: 11 * engine.k,
 				color: "mute",
-				gap: space(engine, 16 * engine.k),
+				gap: after,
 				sourceId: "contact",
 			}),
 		);
@@ -779,12 +1258,12 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 			...makeRun(engine, contact, {
 				size: 9 * engine.k,
 				color: "mute",
-				gap: space(engine, 16 * engine.k),
+				gap: after,
 				sourceId: "contact",
 			}),
 		);
 	}
-	return [{ kind: "atomic", runs: header }];
+	return [{ kind: "atomic", runs: closeHeader(engine, header) }];
 }
 
 function skillGroupLabel(group: string): string {
@@ -801,6 +1280,18 @@ function sectionClusters(
 	sections: SectionId[],
 ): Cluster[] {
 	const clusters: Cluster[] = [];
+	/*
+	 * Section labels sit flush on the margin and their entries step in behind
+	 * them. The entries are laid out in a narrower measure and then shifted, so
+	 * a right-aligned date still lands on the margin it belongs to.
+	 */
+	const indent = engine.splitEntries ? ENTRY_INDENT : 0;
+	const entryEngine: Engine =
+		indent === 0 ? engine : { ...engine, maxWidth: engine.maxWidth - indent };
+	const entry = (runs: Run[]): Cluster => ({
+		kind: "atomic",
+		runs: indentRuns(runs, indent),
+	});
 	for (const section of sections) {
 		if (section === "summary") {
 			if (!doc.summary) continue;
@@ -810,6 +1301,7 @@ function sectionClusters(
 					size: engine.size,
 					gap: engine.size * engine.leading,
 					sourceId: "summary",
+					justify: engine.justifyBody || undefined,
 				}),
 			});
 			clusters.push({
@@ -820,7 +1312,13 @@ function sectionClusters(
 						sizePt: 0,
 						weight: 400,
 						color: "ink",
-						gap: space(engine, 16 * engine.k) - engine.size * engine.leading,
+						/* The summary's last line already advanced a full body line,
+						   so this only tops that up -- and never claws it back. */
+						gap: Math.max(
+							0,
+							space(engine, GAP.entry * engine.k) -
+								engine.size * engine.leading,
+						),
 						face: engine.face,
 					},
 				],
@@ -835,7 +1333,103 @@ function sectionClusters(
 				runs: headingRuns(engine, "Experience"),
 			});
 			for (const role of doc.experience) {
-				clusters.push(roleCluster(engine, role));
+				const cluster = roleCluster(entryEngine, role);
+				clusters.push(
+					cluster.kind === "role"
+						? {
+								...cluster,
+								role: {
+									...cluster.role,
+									header: indentRuns(cluster.role.header, indent),
+									bullets: cluster.role.bullets.map((lines) =>
+										indentRuns(lines, indent),
+									),
+									tail: indentRuns(cluster.role.tail, indent),
+								},
+							}
+						: cluster,
+				);
+			}
+			continue;
+		}
+		if (section === "projects") {
+			if (doc.projects.length === 0) continue;
+			clusters.push({
+				kind: "atomic",
+				keepWithNext: true,
+				runs: headingRuns(engine, "Projects"),
+			});
+			for (const item of doc.projects) {
+				const date =
+					item.startDate || item.endDate
+						? formatYearMonthRange(item.startDate ?? "", item.endDate ?? null)
+						: "";
+				/* Split entries hand the right of the row to the address a reader
+				   would type in, and keep the dates for the work itself. */
+				const trailing = engine.splitEntries
+					? displayUrl(item.url) || date
+					: date;
+				const titleRuns =
+					engine.spec.dates === "right"
+						? pairTitleAndDate(entryEngine, item.name, trailing, {
+								titleSize:
+									(engine.splitEntries ? SIZE.entryTitle : 11) * engine.k,
+								metaSize: engine.splitEntries ? engine.size : 9 * engine.k,
+								// The address is a link, and the reference sets links blue.
+								metaColor: engine.splitEntries ? "link" : "mute",
+								sourceId: item.id,
+								tailGap: engine.splitEntries
+									? space(engine, GAP.title * engine.k)
+									: undefined,
+							})
+						: [
+								...makeRun(entryEngine, item.name, {
+									size: 11 * engine.k,
+									weight: 600,
+									gap: space(engine, GAP.title * engine.k),
+									sourceId: item.id,
+								}),
+								...(trailing
+									? makeRun(entryEngine, trailing, {
+											size: 9 * engine.k,
+											color: "mute",
+											gap: space(engine, GAP.meta * engine.k),
+											sourceId: item.id,
+										})
+									: []),
+							];
+				const extra: typeof titleRuns = [];
+				if (item.description?.trim()) {
+					extra.push(
+						...makeRun(entryEngine, item.description.trim(), {
+							size: engine.size,
+							italic: engine.splitEntries || undefined,
+							gap: space(engine, GAP.entry * engine.k),
+							sourceId: item.id,
+						}),
+					);
+				}
+				if (item.url && !engine.splitEntries) {
+					extra.push(
+						...makeRun(entryEngine, item.url, {
+							size: 9 * engine.k,
+							color: "mute",
+							gap: space(engine, GAP.meta * engine.k),
+							sourceId: item.id,
+						}),
+					);
+				}
+				const runs = [...titleRuns, ...extra];
+				// The rest a project takes before the next one starts: the same space
+				// a caption leaves, so entries stand apart without a rule between them.
+				const close = runs.at(-1);
+				if (close) {
+					close.gap = lineGap(
+						close.sizePt,
+						space(engine, GAP.captionTail * engine.k),
+					);
+				}
+				clusters.push(entry(runs));
 			}
 			continue;
 		}
@@ -847,40 +1441,56 @@ function sectionClusters(
 				runs: headingRuns(engine, "Education"),
 			});
 			for (const item of doc.education) {
-				const title = [item.degree, item.field, item.institution]
-					.filter(Boolean)
-					.join(", ");
 				const date =
 					item.startDate || item.endDate
 						? formatYearMonthRange(item.startDate ?? "", item.endDate ?? null)
 						: "";
+				/* Split entries put the award and the years it took on the row and
+				   the school opposite, the way the reference sets a degree -- and a
+				   degree is dated in years. Without a right-hand slot to put the
+				   school in, the title keeps it. */
+				const split = engine.splitEntries && engine.spec.dates === "right";
+				const years = formatYearRange(item.startDate, item.endDate);
+				const award = [item.degree, item.field].filter(Boolean).join(" in ");
+				const title = split
+					? [award, years ? `(${years})` : ""].filter(Boolean).join(" ")
+					: [item.degree, item.field, item.institution]
+							.filter(Boolean)
+							.join(", ");
 				const eduRuns =
 					engine.spec.dates === "right"
-						? pairTitleAndDate(engine, title, date, {
-								titleSize: 11 * engine.k,
-								metaSize: 9 * engine.k,
-								sourceId: item.id,
-							})
+						? pairTitleAndDate(
+								entryEngine,
+								title,
+								split ? item.institution : date,
+								{
+									titleSize: (split ? SIZE.entryTitle : 11) * engine.k,
+									metaSize: split ? engine.size : 9 * engine.k,
+									metaColor: split ? "ink" : "mute",
+									metaItalic: split || undefined,
+									sourceId: item.id,
+									tailGap: split
+										? space(engine, GAP.entry * engine.k)
+										: undefined,
+								},
+							)
 						: [
 								...makeRun(engine, title, {
 									size: 11 * engine.k,
 									weight: 600,
-									gap: 12 * engine.k,
+									gap: space(engine, GAP.title * engine.k),
 									sourceId: item.id,
 								}),
 								...(date
 									? makeRun(engine, date, {
 											size: 9 * engine.k,
 											color: "mute",
-											gap: 12 * engine.k,
+											gap: space(engine, GAP.meta * engine.k),
 											sourceId: item.id,
 										})
 									: []),
 							];
-				clusters.push({
-					kind: "atomic",
-					runs: eduRuns,
-				});
+				clusters.push(entry(eduRuns));
 			}
 			continue;
 		}
@@ -899,7 +1509,7 @@ function sectionClusters(
 						[item.name, item.issuer, item.date].filter(Boolean).join(", "),
 						{
 							size: 11 * engine.k,
-							gap: space(engine, 12 * engine.k),
+							gap: space(engine, GAP.entry * engine.k),
 							sourceId: item.id,
 						},
 					),
@@ -914,19 +1524,22 @@ function sectionClusters(
 				runs: headingRuns(engine, "Skills"),
 			});
 			const grouped =
-				engine.spec.id === "skills-first" &&
-				doc.skillGroups &&
-				doc.skillGroups.length > 0;
+				engine.groupSkills && doc.skillGroups && doc.skillGroups.length > 0;
 			if (grouped) {
 				for (const group of doc.skillGroups ?? []) {
-					const label = group.group ? `${skillGroupLabel(group.group)}: ` : "";
 					clusters.push({
 						kind: "flow",
-						runs: makeRun(engine, `${label}${group.items.join(", ")}`, {
-							size: engine.size,
-							gap: space(engine, 12 * engine.k),
-							sourceId: "skills",
-						}),
+						runs: labelledBulletRuns(
+							engine,
+							group.group ? `${skillGroupLabel(group.group)}:` : "",
+							group.items.join(", "),
+							{
+								gap: engine.size * engine.leading,
+								tail: GAP.groupTail,
+								sourceId: "skills",
+								marker: "•",
+							},
+						),
 					});
 				}
 			} else {
@@ -934,7 +1547,7 @@ function sectionClusters(
 					kind: "flow",
 					runs: makeRun(engine, doc.skills.join(", "), {
 						size: engine.size,
-						gap: space(engine, 12 * engine.k),
+						gap: space(engine, GAP.entry * engine.k),
 						sourceId: "skills",
 					}),
 				});
@@ -947,7 +1560,14 @@ function sectionClusters(
 function visibleSections(doc: ResumeDocument): SectionId[] {
 	return doc.design.sections.length
 		? doc.design.sections
-		: ["summary", "experience", "education", "certifications", "skills"];
+		: [
+				"summary",
+				"experience",
+				"projects",
+				"education",
+				"certifications",
+				"skills",
+			];
 }
 
 function minHeight(cluster: Cluster): number {
@@ -1014,7 +1634,10 @@ function makeEngine(
 		continueRoles: spec.maxPages !== 1,
 		printPageNumbers: spec.maxPages === null,
 		spec,
-		condenseRoles: spec.id === "skills-first",
+		condenseRoles: spec.entry === "condensed",
+		splitEntries: spec.entry === "split",
+		justifyBody: spec.body === "justified",
+		groupSkills: spec.skills === "grouped",
 	};
 }
 
@@ -1050,7 +1673,7 @@ export function paginate(
 		: [];
 
 	const pages: Page[] = [{ index: 0, blocks: [] }];
-	const bottom = geom.height - PAGE_MARGIN;
+	const bottom = geom.height - PAGE_MARGIN_Y;
 
 	const remaining = (cursor: Cursor) => bottom - cursor.y;
 
@@ -1063,12 +1686,18 @@ export function paginate(
 	const turnPage = (cursor: Cursor) => {
 		cursor.page += 1;
 		ensurePage(cursor.page);
-		cursor.y = PAGE_MARGIN;
+		cursor.y = PAGE_MARGIN_Y;
+		// Nothing sits above the first line of a page, so nothing is owed room.
+		cursor.advanced = Number.POSITIVE_INFINITY;
 	};
 
 	const emitRun = (cursor: Cursor, run: Run) => {
 		if (run.kind === "gap") {
-			cursor.y += run.gap;
+			const step = run.absorb
+				? Math.max(0, run.gap - cursor.advanced)
+				: run.gap;
+			cursor.y += step;
+			cursor.advanced += step;
 			return;
 		}
 		ensurePage(cursor.page);
@@ -1090,7 +1719,11 @@ export function paginate(
 				color: run.color,
 				sourceId: run.sourceId,
 			});
-			if (run.advance !== false) cursor.y += run.height ?? run.gap;
+			if (run.advance !== false) {
+				const step = run.height ?? run.gap;
+				cursor.y += step;
+				cursor.advanced = step;
+			}
 			return;
 		}
 		const block: Block = {
@@ -1106,9 +1739,16 @@ export function paginate(
 			weight: run.weight,
 			color: run.color === "band" ? "mute" : run.color,
 			sourceId: run.sourceId,
+			italic: run.italic,
+			justify: run.justify,
+			smallCaps: run.smallCaps,
+			align: run.align,
 		};
 		page.blocks.push(block);
-		if (run.advance !== false) cursor.y += run.gap;
+		if (run.advance !== false) {
+			cursor.y += run.gap;
+			cursor.advanced = run.gap;
+		}
 	};
 
 	const emitRuns = (cursor: Cursor, runs: Run[]) => {
@@ -1117,7 +1757,8 @@ export function paginate(
 
 	const placeAtomic = (cursor: Cursor, runs: Run[]) => {
 		const height = sumGaps(runs);
-		if (height > remaining(cursor) && cursor.y > PAGE_MARGIN) turnPage(cursor);
+		if (height > remaining(cursor) && cursor.y > PAGE_MARGIN_Y)
+			turnPage(cursor);
 		emitRuns(cursor, runs);
 	};
 
@@ -1130,7 +1771,7 @@ export function paginate(
 			}
 			const fit = splitIndex(rest, remaining(cursor));
 			if (fit === 0) {
-				if (cursor.y > PAGE_MARGIN) {
+				if (cursor.y > PAGE_MARGIN_Y) {
 					turnPage(cursor);
 					continue;
 				}
@@ -1154,7 +1795,7 @@ export function paginate(
 		makeRun(engine, `${employer} (continued)`, {
 			size: 11 * engine.k,
 			weight: 600,
-			gap: space(engine, 13 * engine.k),
+			gap: space(engine, GAP.title * engine.k),
 			sourceId,
 		});
 
@@ -1180,7 +1821,8 @@ export function paginate(
 		for (let i = 0; i < minTake; i++) {
 			prelude += sumGaps(role.bullets[i] ?? []);
 		}
-		if (prelude > remaining(cursor) && cursor.y > PAGE_MARGIN) turnPage(cursor);
+		if (prelude > remaining(cursor) && cursor.y > PAGE_MARGIN_Y)
+			turnPage(cursor);
 
 		let continued = false;
 		let placedThisPage = 0;
@@ -1224,7 +1866,7 @@ export function paginate(
 
 			const fit = splitIndex(bullet, remaining(cursor));
 			if (fit === 0) {
-				if (cursor.y > PAGE_MARGIN) {
+				if (cursor.y > PAGE_MARGIN_Y) {
 					turnPage(cursor);
 					emitHeader();
 					continue;
@@ -1246,7 +1888,7 @@ export function paginate(
 			emitHeader();
 		}
 
-		if (sumGaps(role.tail) > remaining(cursor) && cursor.y > PAGE_MARGIN) {
+		if (sumGaps(role.tail) > remaining(cursor) && cursor.y > PAGE_MARGIN_Y) {
 			turnPage(cursor);
 			if (engine.continueRoles) emitHeader();
 		}
@@ -1271,7 +1913,7 @@ export function paginate(
 									? cluster.runs
 									: [],
 							)) + minHeight(next);
-				if (need > remaining(cursor) && cursor.y > PAGE_MARGIN)
+				if (need > remaining(cursor) && cursor.y > PAGE_MARGIN_Y)
 					turnPage(cursor);
 			}
 			if (cluster.kind === "atomic") placeAtomic(cursor, cluster.runs);
@@ -1284,7 +1926,8 @@ export function paginate(
 		page: 0,
 		x: PAGE_MARGIN,
 		width: columns.contentWidth,
-		y: PAGE_MARGIN,
+		y: PAGE_MARGIN_Y,
+		advanced: Number.POSITIVE_INFINITY,
 	};
 	placeClusters(headerCursor, headerEngine, header);
 	const bodyY = headerCursor.y;
@@ -1294,6 +1937,7 @@ export function paginate(
 		x: columns.main.x,
 		width: columns.main.width,
 		y: bodyY,
+		advanced: headerCursor.advanced,
 	};
 	placeClusters(mainCursor, mainEngine, mainClusters);
 
@@ -1303,6 +1947,7 @@ export function paginate(
 			x: columns.side.x,
 			width: columns.side.width,
 			y: bodyY,
+			advanced: headerCursor.advanced,
 		};
 		placeClusters(sideCursor, sideEngine, sideClusters);
 	}
@@ -1320,7 +1965,7 @@ export function paginate(
 			page.blocks.push({
 				page: page.index,
 				x: round(geom.width - PAGE_MARGIN - width),
-				y: round(geom.height - PAGE_MARGIN / 2 - size),
+				y: round(geom.height - PAGE_MARGIN_Y / 2 - size),
 				width: round(width),
 				height: size,
 				kind: "text",
@@ -1344,7 +1989,7 @@ export function paginate(
 		if (headerEngine.printPageNumbers && block.y > bottom) return max;
 		if (block.kind === "rect") return Math.max(max, block.y + block.height);
 		return Math.max(max, block.y + (block.kind === "rule" ? 0 : block.height));
-	}, PAGE_MARGIN);
+	}, PAGE_MARGIN_Y);
 	const slackPt = Math.max(0, bottom - lastBottom);
 	const slackMm = ptToMm(slackPt);
 	const maxPages = spec.maxPages;

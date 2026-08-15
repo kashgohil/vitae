@@ -52,10 +52,13 @@ describe("renderDocx", () => {
 			sections: ["experience", "skills"] as typeof base.design.sections,
 		};
 		const xml = await documentXml(await renderDocx({ ...base, design }));
-		expect(xml).toContain("EXPERIENCE");
-		expect(xml).toContain("SKILLS");
-		expect(xml).not.toContain("EDUCATION");
-		expect(xml).not.toContain("CERTIFICATIONS");
+		// Standard sets its labels in small capitals, which Word draws from the
+		// label's own casing -- the file says "Experience", the page says caps.
+		expect(xml).toContain("<w:smallCaps/>");
+		expect(xml).toContain(">Experience<");
+		expect(xml).toContain(">Skills<");
+		expect(xml).not.toMatch(/>Education</i);
+		expect(xml).not.toMatch(/>Certifications</i);
 	});
 
 	test("Editorial face names the face and a system fallback", async () => {

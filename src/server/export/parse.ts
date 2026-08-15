@@ -3,7 +3,22 @@ import { extractText } from "unpdf";
 import type { ParseHealth } from "#/shared";
 
 const emailRe = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
-const dateRe = /\b\d{4}-(0[1-9]|1[0-2])\b/g;
+/** A month, written either way a page may carry it: "2019-04" or "Apr 2019". */
+const MONTH = String.raw`(?:\d{4}-(?:0[1-9]|1[0-2])|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4})`;
+const dateRe = new RegExp(MONTH, "g");
+/** The dates an entry closes its title row with: "Apr 2019 – Present". */
+const rangeRe = new RegExp(
+	String.raw`\s+${MONTH}\s*[-–—]\s*(?:${MONTH}|Present)$`,
+);
+
+/** A line inside an entry rather than the head of one. */
+function isEntryBody(line: string): boolean {
+	return (
+		/^[-–—•]/.test(line) ||
+		line.startsWith("Skills used") ||
+		new RegExp(`^${MONTH}\\b`).test(line)
+	);
+}
 
 function firstLineName(line: string): string | null {
 	const trimmed = line.trim();
@@ -59,17 +74,29 @@ export function parseResumeText(body: string): ParseHealth {
 	const experience = sectionAfter(body, "Experience");
 	const titles: string[] = [];
 	const employers: string[] = [];
-	for (const line of experience.split(/\n+/)) {
-		const trimmed = line.trim();
-		if (
-			!trimmed.includes(",") ||
-			trimmed.startsWith("•") ||
-			trimmed.startsWith("-")
-		) {
+	const rows = experience
+		.split(/\n+/)
+		.map((line) => line.trim())
+		.filter(Boolean);
+	const claimed = new Set<number>();
+	for (const [index, row] of rows.entries()) {
+		if (claimed.has(index) || isEntryBody(row)) continue;
+		/* A row that ends in its own dates is a title row, and the line under it
+		   is the house the work was done in. */
+		const dated = row.match(rangeRe);
+		if (dated?.index !== undefined) {
+			const title = row.slice(0, dated.index).trim();
+			if (!title) continue;
+			titles.push(title);
+			const next = rows[index + 1];
+			if (next && !isEntryBody(next) && !rangeRe.test(next)) {
+				employers.push(next);
+				claimed.add(index + 1);
+			}
 			continue;
 		}
-		if (/^\d{4}-/.test(trimmed) || trimmed.startsWith("Skills used")) continue;
-		const [title, ...rest] = trimmed.split(",");
+		if (!row.includes(",")) continue;
+		const [title, ...rest] = row.split(",");
 		if (title) titles.push(title.trim());
 		const employer = rest.join(",").trim();
 		if (employer) employers.push(employer);
@@ -83,7 +110,7 @@ export function parseResumeText(body: string): ParseHealth {
 
 	if (!name) issues.push("Name did not extract from the first line.");
 	if (!email) issues.push("Email did not extract.");
-	if (uniqueDates.length === 0) issues.push("No YYYY-MM dates extracted.");
+	if (uniqueDates.length === 0) issues.push("No dates extracted.");
 	if (titles.length === 0)
 		issues.push("No job titles extracted from Experience.");
 	if (skills.length === 0) issues.push("Skills section did not extract.");

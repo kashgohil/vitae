@@ -5,13 +5,20 @@ import { loadFaceBytes } from "#/server/fonts/load";
 import { STANDARD_PDF_FONTS } from "#/server/fonts/pdf-source";
 import type { ResumeDocument, ResumeFace } from "#/shared";
 import { BUNDLED_METRICS } from "#/shared/metrics";
-import { PAGE_GEOMETRY, paginate } from "#/shared/paginate";
+import { PAGE_GEOMETRY, paginate, SMALL_CAPS } from "#/shared/paginate";
 
 const INK = rgb(0.09, 0.14, 0.16);
 const MUTE = rgb(0.28, 0.34, 0.36);
 const BAND = rgb(0.913, 0.91, 0.897);
+/** The blue a printed resume has always used for an address you can follow. */
+const LINK = rgb(0, 0, 1);
 
-type EmbeddedPair = { regular: PDFFont; bold: PDFFont };
+/**
+ * The upright, the bold, and -- where the face has one to embed -- the italic.
+ * Only the Standard-14 pair ships a slanted cut here; the rest fall back to
+ * their upright, which is a face short of the design, not a broken file.
+ */
+type EmbeddedPair = { regular: PDFFont; bold: PDFFont; italic: PDFFont };
 
 async function embedFace(
 	pdf: PDFDocument,
@@ -26,6 +33,7 @@ async function embedFace(
 		const pair = {
 			regular: await pdf.embedFont(standard.regular),
 			bold: await pdf.embedFont(standard.bold),
+			italic: await pdf.embedFont(standard.italic),
 		};
 		cache.set(face, pair);
 		return pair;
@@ -35,12 +43,61 @@ async function embedFace(
 	if (!bytes) {
 		return embedFace(pdf, "times", cache);
 	}
+	const regular = await pdf.embedFont(bytes.regular, { subset: true });
 	const pair = {
-		regular: await pdf.embedFont(bytes.regular, { subset: true }),
+		regular,
 		bold: await pdf.embedFont(bytes.bold, { subset: true }),
+		italic: regular,
 	};
 	cache.set(face, pair);
 	return pair;
+}
+
+type DrawText = (text: string, x: number, size: number) => void;
+
+/**
+ * No face here ships a small-capital cut, so the label is drawn as its initial
+ * at full size and the rest as capitals at `SMALL_CAPS` of it -- the same two
+ * measures the engine added up when it sized the rule underneath.
+ */
+function drawSmallCaps(
+	text: string,
+	x: number,
+	size: number,
+	font: PDFFont,
+	draw: DrawText,
+): void {
+	const head = text.slice(0, 1);
+	const rest = text.slice(1).toUpperCase();
+	draw(head, x, size);
+	if (!rest) return;
+	draw(rest, x + font.widthOfTextAtSize(head, size), size * SMALL_CAPS);
+}
+
+/**
+ * The line was measured to fall short of the measure; justifying it spends
+ * that shortfall on the word spaces, evenly, so both edges land flush.
+ */
+function drawJustified(
+	text: string,
+	x: number,
+	width: number,
+	size: number,
+	font: PDFFont,
+	draw: DrawText,
+): void {
+	const words = text.split(" ").filter(Boolean);
+	const slack = width - font.widthOfTextAtSize(text, size);
+	if (words.length < 2 || slack <= 0) {
+		draw(text, x, size);
+		return;
+	}
+	const space = font.widthOfTextAtSize(" ", size) + slack / (words.length - 1);
+	let cursor = x;
+	for (const word of words) {
+		draw(word, cursor, size);
+		cursor += font.widthOfTextAtSize(word, size) + space;
+	}
 }
 
 export async function renderPdf(doc: ResumeDocument): Promise<Uint8Array> {
@@ -78,17 +135,36 @@ export async function renderPdf(doc: ResumeDocument): Promise<Uint8Array> {
 			}
 			if (!block.text) continue;
 			const fonts = await embedFace(pdf, block.face, cache);
-			const font = block.weight === 600 ? fonts.bold : fonts.regular;
-			const color = block.color === "mute" ? MUTE : INK;
+			const font =
+				block.weight === 600
+					? fonts.bold
+					: block.italic
+						? fonts.italic
+						: fonts.regular;
+			const color =
+				block.color === "mute" ? MUTE : block.color === "link" ? LINK : INK;
+			const y = geom.height - block.y - block.sizePt;
 			// Shipped TTFs have liga/dlig/clig/hlig stripped, so a single
 			// drawText cannot form discretionary ligatures.
-			sheet.drawText(block.text, {
-				x: block.x,
-				y: geom.height - block.y - block.sizePt,
-				size: block.sizePt,
-				font,
-				color,
-			});
+			const draw = (text: string, x: number, size: number) =>
+				sheet.drawText(text, { x, y, size, font, color });
+
+			if (block.smallCaps) {
+				drawSmallCaps(block.text, block.x, block.sizePt, font, draw);
+				continue;
+			}
+			if (block.justify) {
+				drawJustified(
+					block.text,
+					block.x,
+					block.width,
+					block.sizePt,
+					font,
+					draw,
+				);
+				continue;
+			}
+			draw(block.text, block.x, block.sizePt);
 		}
 	}
 
