@@ -21,3 +21,6 @@ docs/design/
 # screenshot harness state: a local session cookie and its PNG output
 scripts/.harness/cookies.txt
 scripts/.harness/out/
+
+# A stray export path, not a directory anyone means to keep.
+undefined/
