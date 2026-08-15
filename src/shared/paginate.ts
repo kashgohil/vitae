@@ -761,6 +761,113 @@ function bulletRuns(
 	return [markerRun(engine, opts.marker ?? "–", opts.sourceId), ...lines];
 }
 
+/** A stretch of a paragraph set one way: a bold title, an italic journal. */
+type Segment = { text: string; italic?: boolean; weight?: 400 | 600 };
+
+/**
+ * A paragraph whose setting changes partway through and keeps flowing -- the
+ * way a citation runs a bold title into an italic journal and out the other
+ * side, wrapping wherever it wraps. Words are measured in their own setting,
+ * packed into lines, and each line emitted as one run per stretch of setting.
+ */
+function flowRuns(
+	engine: Engine,
+	segments: Segment[],
+	opts: {
+		gap: number;
+		tail?: number;
+		sourceId?: string;
+		maxWidth?: number;
+		offsetX?: number;
+		justify?: boolean;
+	},
+): Run[] {
+	const maxWidth = opts.maxWidth ?? engine.maxWidth;
+	const size = engine.size;
+	const spaceWidth = widthOfText(" ", metricsFor(engine, 400), size);
+	type Word = { text: string; segment: Segment; width: number };
+	const words: Word[] = [];
+	for (const segment of segments) {
+		if (!segment.text.trim()) continue;
+		const metrics = metricsFor(engine, segment.weight ?? 400);
+		for (const word of toWinAnsi(segment.text).split(/\s+/).filter(Boolean)) {
+			words.push({
+				text: word,
+				segment,
+				width: widthOfText(word, metrics, size),
+			});
+		}
+	}
+	if (words.length === 0) return [];
+
+	const lines: Word[][] = [];
+	let line: Word[] = [];
+	let width = 0;
+	for (const word of words) {
+		const added = line.length === 0 ? word.width : spaceWidth + word.width;
+		if (line.length > 0 && width + added > maxWidth) {
+			lines.push(line);
+			line = [word];
+			width = word.width;
+			continue;
+		}
+		line.push(word);
+		width += added;
+	}
+	if (line.length > 0) lines.push(line);
+
+	const runs: Run[] = [];
+	const gap = lineGap(size, opts.gap);
+	lines.forEach((words_, index) => {
+		const last = index === lines.length - 1;
+		const gaps = words_.length - 1;
+		const natural =
+			words_.reduce((total, word) => total + word.width, 0) + gaps * spaceWidth;
+		// Only a line with another after it is opened out to the measure.
+		const stretch =
+			opts.justify && !last && gaps > 0 ? (maxWidth - natural) / gaps : 0;
+		let x = opts.offsetX ?? 0;
+		let index_ = 0;
+		while (index_ < words_.length) {
+			const start = index_;
+			const segment = words_[start]?.segment;
+			while (index_ < words_.length && words_[index_]?.segment === segment) {
+				index_ += 1;
+			}
+			const run = words_.slice(start, index_);
+			const inner = run.length - 1;
+			const runWidth =
+				run.reduce((total, word) => total + word.width, 0) +
+				inner * (spaceWidth + stretch);
+			runs.push({
+				kind: "text",
+				text: run.map((word) => word.text).join(" "),
+				sizePt: size,
+				weight: segment?.weight ?? 400,
+				color: "ink",
+				gap: 0,
+				sourceId: opts.sourceId,
+				face: engine.face,
+				offsetX: x,
+				width: runWidth,
+				advance: false,
+				italic: segment?.italic,
+				justify: stretch > 0 && inner > 0 ? true : undefined,
+			});
+			x += runWidth + spaceWidth + stretch;
+		}
+		runs.push({
+			kind: "gap",
+			sizePt: size,
+			weight: 400,
+			color: "ink",
+			gap: last ? lineGap(size, opts.tail ?? opts.gap) : gap,
+			face: engine.face,
+		});
+	});
+	return runs;
+}
+
 /**
  * A marked line that opens with a bold label -- "Languages: TypeScript, Go".
  * The label holds the start of the first line, and what follows runs on from
@@ -1437,6 +1544,45 @@ function sectionClusters(
 					);
 				}
 				clusters.push(entry(runs));
+			}
+			continue;
+		}
+		if (section === "publications") {
+			if (doc.publications.length === 0) continue;
+			clusters.push({
+				kind: "atomic",
+				keepWithNext: true,
+				runs: headingRuns(engine, "Publications"),
+			});
+			for (const item of doc.publications) {
+				/* A citation: the work in bold, where it appeared in italic, and
+				   the rest of the reference running on after it. */
+				const segments: Segment[] = [
+					{ text: `${item.title.trim().replace(/\.$/, "")}.`, weight: 600 },
+				];
+				if (item.venue?.trim()) {
+					segments.push({ text: "In" });
+					segments.push({
+						text: `${item.venue.trim()}${item.detail?.trim() ? "," : "."}`,
+						italic: true,
+					});
+				}
+				if (item.detail?.trim()) {
+					segments.push({
+						text: item.detail.trim().replace(/\.$/, "") + ".",
+					});
+				}
+				clusters.push(
+					entry(
+						flowRuns(entryEngine, segments, {
+							gap: engine.size * engine.leading,
+							tail: space(engine, GAP.captionTail * engine.k),
+							sourceId: item.id,
+							maxWidth: entryEngine.maxWidth,
+							justify: engine.justifyBody || undefined,
+						}),
+					),
+				);
 			}
 			continue;
 		}

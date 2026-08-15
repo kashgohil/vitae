@@ -7,6 +7,7 @@ export const profileSections = [
 	"contact",
 	"experience",
 	"projects",
+	"publications",
 	"education",
 	"certifications",
 	"skills",

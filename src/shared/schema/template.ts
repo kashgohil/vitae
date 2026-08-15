@@ -14,6 +14,7 @@ export const sectionIdSchema = z.enum([
 	"summary",
 	"experience",
 	"projects",
+	"publications",
 	"education",
 	"certifications",
 	"skills",

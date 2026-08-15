@@ -7,6 +7,7 @@ export const DEFAULT_SECTIONS = [
 	"summary",
 	"experience",
 	"projects",
+	"publications",
 	"education",
 	"certifications",
 	"skills",

@@ -8,6 +8,7 @@ import type {
 	Profile,
 	ProfileSkill,
 	Project,
+	Publication,
 	Role,
 	SkillGroup,
 } from "./schema/profile";
@@ -20,6 +21,7 @@ export type Bank = {
 	roles: BankRole[];
 	education: Education[];
 	projects: Project[];
+	publications: Publication[];
 	certifications: Array<{
 		id: string;
 		profileId: string;
@@ -197,6 +199,16 @@ function finishDocument(
 				url: item.url,
 				startDate: item.startDate,
 				endDate: item.endDate,
+			})),
+		publications: bank.publications
+			.filter((item) => item.title.trim())
+			.map((item) => ({
+				id: item.id,
+				title: item.title,
+				venue: item.venue,
+				detail: item.detail,
+				url: item.url,
+				date: item.date,
 			})),
 		certifications: bank.certifications.map((item) => ({
 			id: item.id,

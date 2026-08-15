@@ -36,6 +36,7 @@ export const SECTION_LABEL: Record<SectionId, string> = {
 	summary: "Summary",
 	experience: "Experience",
 	projects: "Projects",
+	publications: "Publications",
 	education: "Education",
 	certifications: "Certifications",
 	skills: "Skills",
@@ -114,6 +115,7 @@ export function defaultSectionsFor(template: TemplateId): SectionId[] {
 			"education",
 			"experience",
 			"projects",
+			"publications",
 			"certifications",
 			"skills",
 		];
@@ -124,6 +126,7 @@ export function defaultSectionsFor(template: TemplateId): SectionId[] {
 			"summary",
 			"experience",
 			"projects",
+			"publications",
 			"education",
 			"certifications",
 		];

@@ -343,6 +343,50 @@ function sectionParagraphs(
 		}
 		return out;
 	}
+	if (section === "publications") {
+		if (doc.publications.length === 0) return [];
+		const out: Paragraph[] = [
+			heading(
+				"Publications",
+				font,
+				spec.rule,
+				caps,
+				spec.heading === "small-caps",
+			),
+		];
+		for (const item of doc.publications) {
+			const children = [
+				new TextRun({
+					text: `${item.title.trim().replace(/\.$/, "")}.`,
+					bold: true,
+					size: 20,
+					font,
+				}),
+			];
+			if (item.venue?.trim()) {
+				children.push(new TextRun({ text: " In ", size: 20, font }));
+				children.push(
+					new TextRun({
+						text: `${item.venue.trim()}${item.detail?.trim() ? "," : "."}`,
+						italics: true,
+						size: 20,
+						font,
+					}),
+				);
+			}
+			if (item.detail?.trim()) {
+				children.push(
+					new TextRun({
+						text: ` ${item.detail.trim().replace(/\.$/, "")}.`,
+						size: 20,
+						font,
+					}),
+				);
+			}
+			out.push(new Paragraph({ children, spacing: { after: 80 } }));
+		}
+		return out;
+	}
 	if (section === "education") {
 		if (doc.education.length === 0) return [];
 		const out: Paragraph[] = [

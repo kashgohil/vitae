@@ -127,6 +127,16 @@ export function documentToPlainText(doc: ResumeDocument): string {
 		lines.push("");
 	}
 
+	if (doc.publications.length > 0) {
+		lines.push("Publications");
+		for (const item of doc.publications) {
+			lines.push(
+				[item.title, item.venue, item.detail].filter(Boolean).join(". "),
+			);
+		}
+		lines.push("");
+	}
+
 	if (doc.certifications.length > 0) {
 		lines.push("Certifications");
 		for (const item of doc.certifications) {

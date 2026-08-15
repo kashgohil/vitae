@@ -62,6 +62,18 @@ export const projectSchema = z.object({
 	endDate: yearMonthSchema.optional(),
 });
 
+export const publicationSchema = z.object({
+	id: z.string().min(1),
+	profileId: z.string().min(1),
+	title: z.string().min(1),
+	/** Where it appeared: a journal, a conference, a book. */
+	venue: z.string().optional(),
+	/** The rest of the citation: pages, publisher, place. */
+	detail: z.string().optional(),
+	url: z.string().url().optional(),
+	date: yearMonthSchema.optional(),
+});
+
 export const skillGroupSchema = z.enum([
 	"technical",
 	"tools",
@@ -85,6 +97,7 @@ export const profileSchema = contactSchema.extend({
 export type ProfileLink = z.infer<typeof profileLinkSchema>;
 export type Contact = z.infer<typeof contactSchema>;
 export type Role = z.infer<typeof roleSchema>;
+export type Publication = z.infer<typeof publicationSchema>;
 export type Education = z.infer<typeof educationSchema>;
 export type Certification = z.infer<typeof certificationSchema>;
 export type Project = z.infer<typeof projectSchema>;

@@ -27,24 +27,29 @@ import {
 	addCertificationFn,
 	addEducationFn,
 	addProjectFn,
+	addPublicationFn,
 	addSkillFn,
 	deleteCertificationFn,
 	deleteEducationFn,
 	deleteProjectFn,
+	deletePublicationFn,
 	deleteSkillFn,
 	restoreCertificationFn,
 	restoreEducationFn,
 	restoreProjectFn,
+	restorePublicationFn,
 	restoreSkillFn,
 	updateCertificationFn,
 	updateEducationFn,
 	updateProjectFn,
+	updatePublicationFn,
 } from "#/server/functions";
 import type {
 	Certification,
 	Education,
 	ProfileSkill,
 	Project,
+	Publication,
 	SkillGroup,
 } from "#/shared";
 import type { Bank } from "#/shared/compile";
@@ -419,6 +424,181 @@ export function ProjectsSection({ bank }: { bank: Bank | null }) {
 						onClick={() => void create()}
 					>
 						Add project
+					</Button>
+				</div>
+			)}
+		</section>
+	);
+}
+
+type PublicationDraft = {
+	title: string;
+	venue: string;
+	detail: string;
+	url: string;
+	date: string | undefined;
+};
+
+function PublicationCard({ item }: { item: Publication }) {
+	const update = useServerFn(updatePublicationFn);
+	const remove = useServerFn(deletePublicationFn);
+	const restore = useServerFn(restorePublicationFn);
+	const undoableDelete = useUndoableDelete();
+	const refresh = useRefresh();
+	const [draft, setDraft] = useState<PublicationDraft>({
+		title: item.title,
+		venue: item.venue ?? "",
+		detail: item.detail ?? "",
+		url: item.url ?? "",
+		date: item.date,
+	});
+
+	const { flush } = useAutosave({
+		value: draft,
+		ready: (next) => !next.url.trim() || isValidUrl(next.url.trim()),
+		commit: async (next) => {
+			await update({
+				data: {
+					id: item.id,
+					title: next.title,
+					venue: next.venue,
+					detail: next.detail,
+					url: next.url,
+					date: next.date,
+				},
+			});
+			await refresh();
+		},
+	});
+
+	function patch(partial: Partial<PublicationDraft>) {
+		setDraft((current) => ({ ...current, ...partial }));
+	}
+
+	return (
+		<article
+			id={`publication-${item.id}`}
+			className="field-grid border border-[var(--hairline)] p-4"
+		>
+			<Field label="Title">
+				<Input
+					value={draft.title}
+					onChange={(event) => patch({ title: event.target.value })}
+					onBlur={() => void flush()}
+				/>
+			</Field>
+			<Field label="Where it appeared">
+				<Input
+					value={draft.venue}
+					placeholder="Recent Trends in Electronics and Communication"
+					onChange={(event) => patch({ venue: event.target.value })}
+					onBlur={() => void flush()}
+				/>
+			</Field>
+			<Field label="Rest of the citation">
+				<Input
+					value={draft.detail}
+					placeholder="pp. 169-180, Springer, Singapore"
+					onChange={(event) => patch({ detail: event.target.value })}
+					onBlur={() => void flush()}
+				/>
+			</Field>
+			<div className="grid gap-3 sm:grid-cols-2">
+				<MonthField
+					label="Date"
+					value={draft.date}
+					optional
+					onChange={(value) =>
+						patch({ date: typeof value === "string" ? value : undefined })
+					}
+					onBlur={() => void flush()}
+				/>
+				<Field label="URL">
+					<Input
+						type="url"
+						value={draft.url}
+						onChange={(event) => patch({ url: event.target.value })}
+						onBlur={() => void flush()}
+					/>
+				</Field>
+			</div>
+			<div className="flex justify-end">
+				<Button
+					type="button"
+					size="sm"
+					variant="ghost"
+					onClick={() => {
+						void undoableDelete({
+							title: "Publication deleted",
+							onDelete: async () => {
+								await remove({ data: { id: item.id } });
+								await refresh();
+							},
+							restore: async () => {
+								await restore({ data: { id: item.id } });
+								await refresh();
+							},
+						});
+					}}
+				>
+					Delete
+				</Button>
+			</div>
+		</article>
+	);
+}
+
+export function PublicationsSection({ bank }: { bank: Bank | null }) {
+	const addPublication = useServerFn(addPublicationFn);
+	const refresh = useRefresh();
+	const items = bank?.publications ?? [];
+
+	if (!bank) return <NeedsProfile title="Publications" />;
+
+	async function create() {
+		const created = await addPublication({
+			data: { title: "", url: "" },
+		});
+		await refresh();
+		focusFirstField(`publication-${created.id}`);
+	}
+
+	return (
+		<section className="editor-sheet">
+			<div className="editor-head">
+				<div>
+					<h1>Publications</h1>
+					<p>
+						{items.length} {items.length === 1 ? "entry" : "entries"}
+					</p>
+				</div>
+			</div>
+			{items.length === 0 ? (
+				<Empty className="border border-dashed border-[var(--hairline-strong)]">
+					<EmptyHeader>
+						<EmptyTitle>No publications yet</EmptyTitle>
+						<EmptyDescription>
+							Add a paper when you want it on the page.
+						</EmptyDescription>
+					</EmptyHeader>
+					<EmptyContent>
+						<Button type="button" onClick={() => void create()}>
+							Add publication
+						</Button>
+					</EmptyContent>
+				</Empty>
+			) : (
+				<div className="grid gap-3">
+					{items.map((item) => (
+						<PublicationCard key={item.id} item={item} />
+					))}
+					<Button
+						type="button"
+						variant="secondary"
+						className="w-fit"
+						onClick={() => void create()}
+					>
+						Add publication
 					</Button>
 				</div>
 			)}

@@ -166,6 +166,17 @@ export function CommandPalette() {
 						}),
 				},
 				{
+					id: "goto-publications",
+					label: "Go to publications",
+					group: "Go to",
+					haystack: "go to publications",
+					run: () =>
+						void navigate({
+							to: "/profile",
+							search: { section: "publications" },
+						}),
+				},
+				{
 					id: "goto-education",
 					label: "Go to education",
 					group: "Go to",

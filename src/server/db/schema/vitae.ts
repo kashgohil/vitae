@@ -190,6 +190,28 @@ export const projects = pgTable(
 	(table) => [index("projects_profileId_idx").on(table.profileId)],
 );
 
+export const publications = pgTable(
+	"publications",
+	{
+		id: text("id").primaryKey(),
+		profileId: text("profile_id")
+			.notNull()
+			.references(() => profiles.id, { onDelete: "cascade" }),
+		title: text("title").notNull(),
+		venue: text("venue"),
+		detail: text("detail"),
+		url: text("url"),
+		date: text("date"),
+		createdAt: timestamp("created_at").defaultNow().notNull(),
+		updatedAt: timestamp("updated_at")
+			.defaultNow()
+			.$onUpdate(() => new Date())
+			.notNull(),
+		deletedAt: timestamp("deleted_at"),
+	},
+	(table) => [index("publications_profileId_idx").on(table.profileId)],
+);
+
 export const profileSkills = pgTable(
 	"profile_skills",
 	{
@@ -275,6 +297,7 @@ export const profilesRelations = relations(profiles, ({ one, many }) => ({
 	education: many(education),
 	certifications: many(certifications),
 	projects: many(projects),
+	publications: many(publications),
 	skills: many(profileSkills),
 	jobs: many(jobs),
 }));
@@ -311,6 +334,13 @@ export const certificationsRelations = relations(certifications, ({ one }) => ({
 export const projectsRelations = relations(projects, ({ one }) => ({
 	profile: one(profiles, {
 		fields: [projects.profileId],
+		references: [profiles.id],
+	}),
+}));
+
+export const publicationsRelations = relations(publications, ({ one }) => ({
+	profile: one(profiles, {
+		fields: [publications.profileId],
 		references: [profiles.id],
 	}),
 }));

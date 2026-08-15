@@ -107,6 +107,7 @@ export function fixtureDocument(opts: {
 			},
 		],
 		projects: [],
+		publications: [],
 		certifications: [
 			{
 				id: "cert-1",

@@ -6,6 +6,7 @@ import {
 	contactSchema,
 	educationSchema,
 	projectSchema,
+	publicationSchema,
 	skillGroupSchema,
 } from "./profile";
 
@@ -36,6 +37,9 @@ export const resumeDocumentSchema = z.object({
 	contact: contactSchema,
 	experience: z.array(resumeRoleBlockSchema),
 	projects: z.array(projectSchema.omit({ profileId: true })).default([]),
+	publications: z
+		.array(publicationSchema.omit({ profileId: true }))
+		.default([]),
 	education: z.array(educationSchema.omit({ profileId: true })),
 	certifications: z.array(certificationSchema.omit({ profileId: true })),
 	skills: z.array(z.string().min(1)),

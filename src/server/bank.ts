@@ -20,6 +20,7 @@ import {
 	profileSkills,
 	profiles,
 	projects,
+	publications,
 	roles,
 } from "./db/schema";
 import { requireUser } from "./session";
@@ -51,47 +52,60 @@ export async function loadBank(): Promise<Bank | null> {
 	});
 	if (!profile) return null;
 
-	const [roleRows, educationRows, projectRows, certRows, skillRows] =
-		await Promise.all([
-			db.query.roles.findMany({
-				where: and(eq(roles.profileId, profile.id), isNull(roles.deletedAt)),
-				orderBy: [desc(roles.startDate), asc(roles.sortOrder)],
-				with: {
-					evidence: {
-						where: isNull(evidence.deletedAt),
-						orderBy: [asc(evidence.createdAt)],
-					},
+	const [
+		roleRows,
+		educationRows,
+		projectRows,
+		publicationRows,
+		certRows,
+		skillRows,
+	] = await Promise.all([
+		db.query.roles.findMany({
+			where: and(eq(roles.profileId, profile.id), isNull(roles.deletedAt)),
+			orderBy: [desc(roles.startDate), asc(roles.sortOrder)],
+			with: {
+				evidence: {
+					where: isNull(evidence.deletedAt),
+					orderBy: [asc(evidence.createdAt)],
 				},
-			}),
-			db.query.education.findMany({
-				where: and(
-					eq(education.profileId, profile.id),
-					isNull(education.deletedAt),
-				),
-				orderBy: [desc(education.endDate)],
-			}),
-			db.query.projects.findMany({
-				where: and(
-					eq(projects.profileId, profile.id),
-					isNull(projects.deletedAt),
-				),
-				orderBy: [desc(projects.endDate), desc(projects.startDate)],
-			}),
-			db.query.certifications.findMany({
-				where: and(
-					eq(certifications.profileId, profile.id),
-					isNull(certifications.deletedAt),
-				),
-				orderBy: [desc(certifications.date)],
-			}),
-			db.query.profileSkills.findMany({
-				where: and(
-					eq(profileSkills.profileId, profile.id),
-					isNull(profileSkills.deletedAt),
-				),
-				orderBy: [asc(profileSkills.name)],
-			}),
-		]);
+			},
+		}),
+		db.query.education.findMany({
+			where: and(
+				eq(education.profileId, profile.id),
+				isNull(education.deletedAt),
+			),
+			orderBy: [desc(education.endDate)],
+		}),
+		db.query.projects.findMany({
+			where: and(
+				eq(projects.profileId, profile.id),
+				isNull(projects.deletedAt),
+			),
+			orderBy: [desc(projects.endDate), desc(projects.startDate)],
+		}),
+		db.query.publications.findMany({
+			where: and(
+				eq(publications.profileId, profile.id),
+				isNull(publications.deletedAt),
+			),
+			orderBy: [desc(publications.date)],
+		}),
+		db.query.certifications.findMany({
+			where: and(
+				eq(certifications.profileId, profile.id),
+				isNull(certifications.deletedAt),
+			),
+			orderBy: [desc(certifications.date)],
+		}),
+		db.query.profileSkills.findMany({
+			where: and(
+				eq(profileSkills.profileId, profile.id),
+				isNull(profileSkills.deletedAt),
+			),
+			orderBy: [asc(profileSkills.name)],
+		}),
+	]);
 
 	return {
 		profile: {
@@ -137,6 +151,15 @@ export async function loadBank(): Promise<Bank | null> {
 			url: item.url ?? undefined,
 			startDate: item.startDate ?? undefined,
 			endDate: item.endDate ?? undefined,
+		})),
+		publications: publicationRows.map((item) => ({
+			id: item.id,
+			profileId: item.profileId,
+			title: item.title,
+			venue: item.venue ?? undefined,
+			detail: item.detail ?? undefined,
+			url: item.url ?? undefined,
+			date: item.date ?? undefined,
 		})),
 		certifications: certRows.map((item) => ({
 			id: item.id,
@@ -553,6 +576,92 @@ export async function restoreProject(id: string) {
 		.update(projects)
 		.set({ deletedAt: null })
 		.where(eq(projects.id, row.id));
+}
+
+export async function addPublication(input: {
+	title: string;
+	venue?: string;
+	detail?: string;
+	url?: string;
+	date?: string;
+}) {
+	const profile = await requireProfile();
+	const id = newId();
+	await db.insert(publications).values({
+		id,
+		profileId: profile.id,
+		...input,
+	});
+	const design = resumeDesignSchema.parse(profile.design);
+	if (!design.sections.includes("publications")) {
+		await db
+			.update(profiles)
+			.set({
+				design: {
+					...design,
+					sections: insertSection(design.sections, "publications", "projects"),
+				},
+			})
+			.where(eq(profiles.id, profile.id));
+	}
+	return id;
+}
+
+export async function updatePublication(input: {
+	id: string;
+	title: string;
+	venue?: string;
+	detail?: string;
+	url?: string;
+	date?: string;
+}) {
+	const profile = await requireProfile();
+	const row = await db.query.publications.findFirst({
+		where: and(
+			eq(publications.id, input.id),
+			eq(publications.profileId, profile.id),
+			isNull(publications.deletedAt),
+		),
+	});
+	if (!row) throw new Error("Publication not found");
+	await db
+		.update(publications)
+		.set({
+			title: input.title,
+			venue: input.venue,
+			detail: input.detail,
+			url: input.url,
+			date: input.date,
+		})
+		.where(eq(publications.id, row.id));
+}
+
+export async function deletePublication(id: string) {
+	const profile = await requireProfile();
+	const row = await db.query.publications.findFirst({
+		where: and(
+			eq(publications.id, id),
+			eq(publications.profileId, profile.id),
+			isNull(publications.deletedAt),
+		),
+	});
+	if (!row) throw new Error("Publication not found");
+	await db
+		.update(publications)
+		.set({ deletedAt: new Date() })
+		.where(eq(publications.id, row.id));
+}
+
+export async function restorePublication(id: string) {
+	const profile = await requireProfile();
+	const row = await db.query.publications.findFirst({
+		where: and(eq(publications.id, id), eq(publications.profileId, profile.id)),
+	});
+	if (!row) throw new Error("Publication not found");
+	await db
+		.update(publications)
+		.set({ deletedAt: null })
+		.where(eq(publications.id, row.id));
 }
 
 export async function addCertification(input: {
