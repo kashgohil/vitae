@@ -453,8 +453,18 @@ const GAP = {
 	bulletTail: 15.4,
 	/** One skills group to the next -- single lines, so they stand further apart. */
 	groupTail: 17.2,
-	/** The rest a role takes before the next one starts. */
-	roleTail: 4.5,
+	/**
+	 * The last point of a role to the caption that closes it. Less than one
+	 * point to the next, which is what tells a reader the caption belongs to
+	 * the role above it rather than to the one below.
+	 */
+	captionLead: 12,
+	/**
+	 * One role to the next. The whole rest, not an addition to what the line
+	 * above already left: a role has to stand further apart from its neighbour
+	 * than its own points stand from each other, or the entries run together.
+	 */
+	roleTail: 21,
 	/**
 	 * Above a section heading: the total space, not an addition to it. Whatever
 	 * the section above left behind counts towards this.
@@ -1024,8 +1034,24 @@ function roleBullets(
 	role: ResumeRoleBlock,
 	bodyGap: number,
 ): Run[][] {
-	return role.bullets.map((bullet) =>
-		bulletRuns(engine, bullet.text, { gap: bodyGap, sourceId: bullet.id }),
+	const captioned = role.skillsUsed.length > 0;
+	const last = role.bullets.length - 1;
+	return role.bullets.map((bullet, index) =>
+		bulletRuns(engine, bullet.text, {
+			gap: bodyGap,
+			sourceId: bullet.id,
+			/*
+			 * The point that ends a role leaves the rest that separates it from the
+			 * next one -- unless a caption follows, which leaves only enough for the
+			 * caption to read as part of what it closes.
+			 */
+			tail:
+				index < last
+					? GAP.bulletTail
+					: captioned
+						? GAP.captionLead
+						: GAP.roleTail,
+		}),
 	);
 }
 
@@ -1035,26 +1061,28 @@ function roleTail(
 	role: ResumeRoleBlock,
 	metaSize: number,
 ): Run[] {
-	const tail: Run[] = [];
 	if (role.skillsUsed.length > 0) {
-		tail.push(
-			...makeRun(engine, `Skills used: ${role.skillsUsed.join(", ")}`, {
-				size: metaSize,
-				color: "mute",
-				gap: space(engine, GAP.meta * engine.k),
-				sourceId: role.roleId,
-			}),
-		);
+		return makeRun(engine, `Skills used: ${role.skillsUsed.join(", ")}`, {
+			size: metaSize,
+			color: "mute",
+			gap: space(engine, GAP.roleTail * engine.k),
+			sourceId: role.roleId,
+		});
 	}
-	tail.push({
-		kind: "gap",
-		sizePt: 0,
-		weight: 400,
-		color: "ink",
-		gap: space(engine, GAP.roleTail * engine.k),
-		face: engine.face,
-	});
-	return tail;
+	// With points above it the last one already left the rest. With none, the
+	// header did, and it left only an entry's worth -- so top that up.
+	if (role.bullets.length > 0) return [];
+	return [
+		{
+			kind: "gap",
+			sizePt: 0,
+			weight: 400,
+			color: "ink",
+			gap: space(engine, GAP.roleTail * engine.k),
+			absorb: true,
+			face: engine.face,
+		},
+	];
 }
 
 function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
