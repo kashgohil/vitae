@@ -203,7 +203,7 @@ function PaperBlock({
 				fontWeight: block.weight,
 				fontStyle: block.italic ? "italic" : undefined,
 				fontVariant: block.smallCaps ? "small-caps" : undefined,
-				lineHeight: `${baselineLineHeight(metrics, block.sizePt)}px`,
+				lineHeight: `${baselineLineHeight(metrics, block.sizePt, block.baseline)}px`,
 				wordSpacing: block.justify ? justifySpacing(block, metrics) : undefined,
 			}}
 		>

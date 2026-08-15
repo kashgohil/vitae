@@ -143,7 +143,7 @@ export async function renderPdf(doc: ResumeDocument): Promise<Uint8Array> {
 						: fonts.regular;
 			const color =
 				block.color === "mute" ? MUTE : block.color === "link" ? LINK : INK;
-			const y = geom.height - block.y - block.sizePt;
+			const y = geom.height - block.y - (block.baseline ?? block.sizePt);
 			// Shipped TTFs have liga/dlig/clig/hlig stripped, so a single
 			// drawText cannot form discretionary ligatures.
 			const draw = (text: string, x: number, size: number) =>

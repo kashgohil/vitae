@@ -178,9 +178,12 @@ function drawnText(block: { text?: string; smallCaps?: boolean }): string {
 	return block.smallCaps ? text.toUpperCase() : text;
 }
 
-/** Every run is drawn with its baseline `sizePt` below its y. */
-function baselineOf(block: { y: number; sizePt: number }) {
-	return block.y + block.sizePt;
+/**
+ * A run is drawn with its baseline `sizePt` below its y, unless it was set to
+ * share a row with a larger run and carries that row's baseline instead.
+ */
+function baselineOf(block: { y: number; sizePt: number; baseline?: number }) {
+	return block.y + (block.baseline ?? block.sizePt);
 }
 
 /** How far the deepest descender of a run falls below its own top. */
@@ -456,6 +459,42 @@ describe("templates", () => {
 			const quietestLabel = Math.min(...labels.map(drawn));
 			const loudestTitle = Math.max(...titles.map(drawn));
 			expect([template, quietestLabel > loudestTitle]).toEqual([template, true]);
+		}
+	});
+
+	/*
+	 * A title and the date opposite it are one line, and a line has one baseline.
+	 * They were emitted at the same y and drawn each at its own size, so an 11pt
+	 * title and a 9pt date sat two points apart on what reads as a single row.
+	 */
+	test("runs sharing a row share a baseline", () => {
+		const doc = fixtureDocument({ roles: 2, bullets: 2, bulletWords: 18 });
+		doc.projects = [
+			{
+				id: "proj-1",
+				name: "Difference Engine",
+				description: "A mill and a store, in brass.",
+				url: "https://example.com/mill",
+				startDate: "2008-01",
+				endDate: "2009-04",
+			},
+		];
+		for (const template of TEMPLATE_ORDER) {
+			const design = applyTemplate(doc.design, template);
+			const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+			for (const page of result.pages) {
+				const rows = new Map<string, typeof page.blocks>();
+				for (const block of page.blocks) {
+					if (block.kind !== "text" || !block.text) continue;
+					const key = String(block.y);
+					rows.set(key, [...(rows.get(key) ?? []), block]);
+				}
+				for (const [y, row] of rows) {
+					if (row.length < 2) continue;
+					const baselines = new Set(row.map(baselineOf));
+					expect([template, y, baselines.size]).toEqual([template, y, 1]);
+				}
+			}
 		}
 	});
 

@@ -79,6 +79,13 @@ export type Block = BlockStyle & {
 	weight: 400 | 600;
 	color: BlockColor;
 	sourceId?: string;
+	/**
+	 * How far below the block's top the run sits on its line, defaulting to its
+	 * own size. Runs sharing a row keep one y -- that is what marks them as one
+	 * line to a renderer that reflows -- so a smaller run set beside a larger one
+	 * carries the larger one's baseline here rather than moving off the row.
+	 */
+	baseline?: number;
 };
 
 export type Page = { index: number; blocks: Block[] };
@@ -119,6 +126,8 @@ type Run = BlockStyle & {
 	advance?: boolean;
 	/** A gap that tops the space up to `gap` instead of adding `gap` to it. */
 	absorb?: boolean;
+	/** Sit on this baseline rather than the run's own size. */
+	baseline?: number;
 };
 
 type RoleParts = {
@@ -688,11 +697,20 @@ function pairTitleAndDate(
 		offsetX: engine.maxWidth - dateWidth,
 		width: dateWidth,
 		advance: false,
+		// It shares the row with the title, so it sits on the title's line rather
+		// than on its own, smaller one.
+		baseline: opts.titleSize,
 	};
 	const first = titles[0];
 	if (!first) {
 		return [
-			{ ...dateRun, advance: true, gap: lineGap(opts.metaSize, tailGap) },
+			{
+				...dateRun,
+				advance: true,
+				gap: lineGap(opts.metaSize, tailGap),
+				// Nothing shares the row after all: it keeps its own baseline.
+				baseline: undefined,
+			},
 		];
 	}
 	const rowGap = first.gap;
@@ -1261,6 +1279,9 @@ function headerClusters(doc: ResumeDocument, engine: Engine): Cluster[] {
 					offsetX: engine.maxWidth - contactWidth,
 					width: contactWidth,
 					advance: false,
+					// Set against the name on the same row, so it sits on the name's
+					// baseline instead of floating half a name above it.
+					baseline: nameSize,
 				},
 				{
 					kind: "gap",
@@ -1933,6 +1954,7 @@ export function paginate(
 			justify: run.justify,
 			smallCaps: run.smallCaps,
 			align: run.align,
+			baseline: run.baseline === undefined ? undefined : round(run.baseline),
 		};
 		page.blocks.push(block);
 		if (run.advance !== false) {

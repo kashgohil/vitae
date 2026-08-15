@@ -69,15 +69,17 @@ export function cssFontStack(face: ResumeFace): string {
 }
 
 /**
- * The PDF draws a run's baseline `sizePt` below the block top. A DOM line box
- * puts its baseline at half-leading + ascent, so this is the line height that
- * lands it in the same place — the descent cancels out.
+ * The PDF draws a run's baseline `baseline` below the block top, which is its
+ * own size unless it was set to share a row with something larger. A DOM line
+ * box puts its baseline at half-leading + ascent, so this is the line height
+ * that lands it in the same place — the descent cancels out.
  */
 export function baselineLineHeight(
 	metrics: FaceMetrics,
 	sizePt: number,
+	baseline: number = sizePt,
 ): number {
 	const ascent = metrics.ascent / metrics.unitsPerEm;
 	const descent = Math.abs(metrics.descent) / metrics.unitsPerEm;
-	return sizePt * (2 - ascent + descent);
+	return 2 * baseline - sizePt * (ascent - descent);
 }
