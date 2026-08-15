@@ -113,6 +113,7 @@ export async function loadBank(): Promise<Bank | null> {
 			employer: role.employer,
 			title: role.title,
 			location: role.location ?? undefined,
+			descriptor: role.descriptor ?? undefined,
 			startDate: role.startDate,
 			endDate: role.endDate,
 			register: role.register,
@@ -250,6 +251,7 @@ export async function addRole(input: {
 	employer: string;
 	title: string;
 	location?: string;
+	descriptor?: string;
 	startDate: string;
 	endDate?: string | null;
 	register: CompanyRegister;
@@ -262,6 +264,7 @@ export async function addRole(input: {
 		employer: input.employer,
 		title: input.title,
 		location: input.location,
+		descriptor: input.descriptor,
 		startDate: input.startDate,
 		endDate: input.endDate ?? null,
 		register: input.register,
@@ -274,6 +277,7 @@ export async function updateRole(input: {
 	employer: string;
 	title: string;
 	location?: string;
+	descriptor?: string;
 	startDate: string;
 	endDate?: string | null;
 	register: CompanyRegister;
@@ -285,6 +289,7 @@ export async function updateRole(input: {
 			employer: input.employer,
 			title: input.title,
 			location: input.location,
+			descriptor: input.descriptor,
 			startDate: input.startDate,
 			endDate: input.endDate ?? null,
 			register: input.register,

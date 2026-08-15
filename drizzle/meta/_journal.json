@@ -36,6 +36,13 @@
       "when": 1786751202584,
       "tag": "0004_brief_killraven",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1786801592599,
+      "tag": "0005_big_caretaker",
+      "breakpoints": true
     }
   ]
 }

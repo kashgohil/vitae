@@ -110,6 +110,7 @@ function toRoleBlock(
 		employer: role.employer,
 		title: role.title,
 		location: role.location,
+		descriptor: role.descriptor,
 		startDate: role.startDate,
 		endDate: role.endDate,
 		bullets,

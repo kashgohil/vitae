@@ -22,6 +22,7 @@ export const resumeRoleBlockSchema = z.object({
 	employer: z.string().min(1),
 	title: z.string().min(1),
 	location: z.string().optional(),
+	descriptor: z.string().optional(),
 	startDate: yearMonthSchema,
 	endDate: yearMonthSchema.nullable(),
 	bullets: z.array(resumeBulletSchema),

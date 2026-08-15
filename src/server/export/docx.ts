@@ -173,7 +173,12 @@ function roleParagraphs(
 			new Paragraph({
 				children: [
 					new TextRun({
-						text: [role.employer, role.location].filter(Boolean).join(", "),
+						text: [
+							[role.employer, role.location].filter(Boolean).join(", "),
+							role.descriptor,
+						]
+							.filter(Boolean)
+							.join(" - "),
 						italics: true,
 						size: 20,
 						font,

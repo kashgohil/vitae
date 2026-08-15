@@ -100,6 +100,7 @@ export function documentToPlainText(doc: ResumeDocument): string {
 				formatYearMonthRange(role.startDate, role.endDate),
 			);
 			if (role.location) lines.push(role.location);
+			if (role.descriptor) lines.push(role.descriptor);
 			for (const bullet of role.bullets) {
 				lines.push(`- ${bullet.text}`);
 			}

@@ -860,7 +860,14 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 				),
 				...makeRun(
 					engine,
-					[role.employer, role.location].filter(Boolean).join(", "),
+					// "Ontic Technologies, Pune - Threat Intelligence Platform": the
+					// house, where it was, and what it does.
+					[
+						[role.employer, role.location].filter(Boolean).join(", "),
+						role.descriptor,
+					]
+						.filter(Boolean)
+						.join(" - "),
 					{
 						size: engine.size,
 						italic: true,

@@ -25,6 +25,8 @@ export const roleSchema = z.object({
 	employer: z.string().min(1),
 	title: z.string().min(1),
 	location: z.string().optional(),
+	/** What the house does, as the resume says it: "Threat Intelligence Platform". */
+	descriptor: z.string().optional(),
 	startDate: yearMonthSchema,
 	endDate: yearMonthSchema.nullable(),
 	register: companyRegisterSchema,

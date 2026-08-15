@@ -30,6 +30,7 @@ type RoleDraft = {
 	title: string;
 	employer: string;
 	location: string;
+	descriptor: string;
 	startDate: string;
 	endDate: string | null;
 	register: CompanyRegister;
@@ -40,6 +41,7 @@ function fromRole(role: BankRole): RoleDraft {
 		title: role.title,
 		employer: role.employer,
 		location: role.location ?? "",
+		descriptor: role.descriptor ?? "",
 		startDate: role.startDate || currentYearMonth(),
 		endDate: role.endDate,
 		register: role.register,
@@ -64,6 +66,7 @@ export function RolePanel({ role }: { role: BankRole }) {
 					title: next.title,
 					employer: next.employer,
 					location: next.location,
+					descriptor: next.descriptor,
 					startDate: next.startDate,
 					endDate: next.endDate ?? undefined,
 					register: next.register,
@@ -121,6 +124,16 @@ export function RolePanel({ role }: { role: BankRole }) {
 						<Input
 							value={draft.location}
 							onChange={(event) => patch({ location: event.target.value })}
+							onBlur={() => void flush()}
+						/>
+					</Field>
+				</div>
+				<div className="grid gap-3">
+					<Field label="What the employer does">
+						<Input
+							value={draft.descriptor}
+							placeholder="Threat Intelligence Platform"
+							onChange={(event) => patch({ descriptor: event.target.value })}
 							onBlur={() => void flush()}
 						/>
 					</Field>

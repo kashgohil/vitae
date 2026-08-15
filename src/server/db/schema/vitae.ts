@@ -77,6 +77,7 @@ export const roles = pgTable(
 		employer: text("employer").notNull(),
 		title: text("title").notNull(),
 		location: text("location"),
+		descriptor: text("descriptor"),
 		startDate: text("start_date").notNull(),
 		endDate: text("end_date"),
 		register: companyRegisterEnum("register")
