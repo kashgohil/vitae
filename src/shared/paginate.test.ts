@@ -399,6 +399,32 @@ describe("templates", () => {
 		}
 	});
 
+	/*
+	 * A template is a way of setting the page, not a way of editing it. Condensed
+	 * entries put the whole head of a role on one line, and once dropped the
+	 * bullets with it -- which left the reader three job titles and no evidence.
+	 */
+	test("no template drops what a role says it did", () => {
+		const doc = fixtureDocument({ roles: 3, bullets: 3, bulletWords: 20 });
+		const wanted = doc.experience.flatMap((role) =>
+			role.bullets.map((bullet) => bullet.id),
+		);
+		for (const template of TEMPLATE_ORDER) {
+			const design = applyTemplate(doc.design, template);
+			const result = paginate({ ...doc, design }, design, BUNDLED_METRICS);
+			const drawn = new Set(
+				result.pages.flatMap((page) =>
+					page.blocks
+						.filter((block) => block.kind === "text" && block.text)
+						.map((block) => block.sourceId),
+				),
+			);
+			for (const id of wanted) {
+				expect([template, id, drawn.has(id)]).toEqual([template, id, true]);
+			}
+		}
+	});
+
 	test("no template stacks a line on top of the one above it", () => {
 		const doc = fixtureDocument({ roles: 3, bullets: 3, bulletWords: 20 });
 		for (const template of TEMPLATE_ORDER) {

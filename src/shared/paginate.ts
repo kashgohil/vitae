@@ -916,6 +916,45 @@ function labelledBulletRuns(
 	];
 }
 
+/** What the role says it did, one marked paragraph per point. */
+function roleBullets(
+	engine: Engine,
+	role: ResumeRoleBlock,
+	bodyGap: number,
+): Run[][] {
+	return role.bullets.map((bullet) =>
+		bulletRuns(engine, bullet.text, { gap: bodyGap, sourceId: bullet.id }),
+	);
+}
+
+/** The caption a role closes on, and the rest it takes before the next one. */
+function roleTail(
+	engine: Engine,
+	role: ResumeRoleBlock,
+	metaSize: number,
+): Run[] {
+	const tail: Run[] = [];
+	if (role.skillsUsed.length > 0) {
+		tail.push(
+			...makeRun(engine, `Skills used: ${role.skillsUsed.join(", ")}`, {
+				size: metaSize,
+				color: "mute",
+				gap: space(engine, GAP.meta * engine.k),
+				sourceId: role.roleId,
+			}),
+		);
+	}
+	tail.push({
+		kind: "gap",
+		sizePt: 0,
+		weight: 400,
+		color: "ink",
+		gap: space(engine, GAP.roleTail * engine.k),
+		face: engine.face,
+	});
+	return tail;
+}
+
 function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 	const titleSize = (engine.splitEntries ? SIZE.entryTitle : 11) * engine.k;
 	const metaSize = 9 * engine.k;
@@ -927,6 +966,12 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 		.filter(Boolean)
 		.join(" | ");
 
+	/*
+	 * Condensed: everything that names the role on one line. It is a way of
+	 * setting the head of an entry, not a way of dropping what the entry says --
+	 * the bullets underneath are what the role was, and they follow as they do
+	 * under any other header.
+	 */
 	if (engine.condenseRoles) {
 		const line = [roleHeading(role), date].filter(Boolean).join("  |  ");
 		return {
@@ -937,11 +982,14 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 				header: makeRun(engine, line, {
 					size: titleSize,
 					weight: 600,
-					gap: space(engine, GAP.entry * engine.k),
+					gap: space(
+						engine,
+						(role.bullets.length > 0 ? GAP.captionTail : GAP.entry) * engine.k,
+					),
 					sourceId: role.roleId,
 				}),
-				bullets: [],
-				tail: [],
+				bullets: roleBullets(engine, role, bodyGap),
+				tail: roleTail(engine, role, metaSize),
 			},
 		};
 	}
@@ -992,36 +1040,14 @@ function roleCluster(engine: Engine, role: ResumeRoleBlock): Cluster {
 				metaSize,
 				sourceId: role.roleId,
 			});
-	const bullets = role.bullets.map((bullet) =>
-		bulletRuns(engine, bullet.text, { gap: bodyGap, sourceId: bullet.id }),
-	);
-	const tail: Run[] = [];
-	if (role.skillsUsed.length > 0) {
-		tail.push(
-			...makeRun(engine, `Skills used: ${role.skillsUsed.join(", ")}`, {
-				size: metaSize,
-				color: "mute",
-				gap: space(engine, GAP.meta * engine.k),
-				sourceId: role.roleId,
-			}),
-		);
-	}
-	tail.push({
-		kind: "gap",
-		sizePt: 0,
-		weight: 400,
-		color: "ink",
-		gap: space(engine, GAP.roleTail * engine.k),
-		face: engine.face,
-	});
 	return {
 		kind: "role",
 		role: {
 			roleId: role.roleId,
 			employer: role.employer,
 			header,
-			bullets,
-			tail,
+			bullets: roleBullets(engine, role, bodyGap),
+			tail: roleTail(engine, role, metaSize),
 		},
 	};
 }
